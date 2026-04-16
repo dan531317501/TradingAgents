@@ -23,6 +23,12 @@ async def close_db() -> None:
         await _engine.dispose()
 
 
+def get_session_factory() -> async_sessionmaker:
+    if _session_factory is None:
+        raise RuntimeError("Database not initialized — call init_db() first")
+    return _session_factory
+
+
 async def get_session() -> AsyncSession:
-    async with _session_factory() as session:
+    async with get_session_factory()() as session:
         yield session

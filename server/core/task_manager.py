@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from server.api.websocket import ws_manager
 from server.config import get_config
 from server.core.analysis_runner import run_analysis, _build_config
-from server.db.database import _session_factory
+from server.db.database import get_session_factory
 from server.db.repositories import AnalysisRepository, SettingsRepository, ApiKeyRepository
 from server.utils.crypto import decrypt
 
@@ -51,7 +51,7 @@ class TaskManager:
         self._cancel_events.pop(analysis_id, None)
 
     async def _execute(self, analysis_id: str, cancel_event: asyncio.Event):
-        async with _session_factory() as session:
+        async with get_session_factory()() as session:
             repo = AnalysisRepository(session)
             settings_repo = SettingsRepository(session)
             apikey_repo = ApiKeyRepository(session)
