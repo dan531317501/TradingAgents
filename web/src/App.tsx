@@ -1,12 +1,23 @@
-function App() {
-  return (
-    <div className="min-h-screen p-8">
-      <h1 className="text-xl text-[var(--color-text-primary)]">TradingAgents</h1>
-      <p className="text-[var(--color-text-secondary)] mt-2">
-        Web UI — edit <code className="text-[var(--color-accent-blue)]">src/App.tsx</code> to continue.
-      </p>
-    </div>
-  )
-}
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { AppShell } from "@/components/layout/AppShell";
+import Dashboard from "@/pages/Dashboard";
+import NewAnalysis from "@/pages/NewAnalysis";
+import History from "@/pages/History";
+import AnalysisDetail from "@/pages/AnalysisDetail";
+import Settings from "@/pages/Settings";
 
-export default App
+export default function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route element={<AppShell />}>
+          <Route path="/" element={<Dashboard />} />
+          <Route path="/new" element={<NewAnalysis />} />
+          <Route path="/history" element={<History />} />
+          <Route path="/history/:id" element={<AnalysisDetail />} />
+          <Route path="/settings" element={<Settings />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
+  );
+}
