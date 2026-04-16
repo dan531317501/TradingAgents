@@ -2,15 +2,21 @@ import { useAnalysisStore } from "@/stores/analysisStore";
 import { cn } from "@/lib/utils";
 
 const AGENT_LABELS: Record<string, string> = {
-  market: "Market Analyst",
-  sentiment: "Sentiment Analyst",
-  news: "News Analyst",
-  fundamentals: "Fundamentals Analyst",
-  bull_researcher: "Bull Researcher",
-  bear_researcher: "Bear Researcher",
-  trader: "Trader",
-  risk: "Risk Manager",
-  portfolio: "Portfolio Manager",
+  market: "Market Analyst 市场分析师",
+  sentiment: "Sentiment Analyst 情绪分析师",
+  news: "News Analyst 新闻分析师",
+  fundamentals: "Fundamentals Analyst 基本面分析师",
+  bull_researcher: "Bull Researcher 多头研究员",
+  bear_researcher: "Bear Researcher 空头研究员",
+  trader: "Trader 交易员",
+  risk: "Risk Manager 风控经理",
+  portfolio: "Portfolio Manager 组合经理",
+};
+
+const STATUS_LABELS: Record<string, string> = {
+  pending: "Pending 等待中",
+  running: "Running 运行中",
+  complete: "Complete 已完成",
 };
 
 const STATUS_STYLES = {
@@ -25,7 +31,7 @@ export function AgentStatusPanel() {
   return (
     <div className="space-y-2">
       <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)] mb-3">
-        Agent Status
+        Agent Status 代理状态
       </h3>
       {agentStatuses.map((agent) => (
         <div
@@ -45,8 +51,8 @@ export function AgentStatusPanel() {
           >
             {AGENT_LABELS[agent.agent] || agent.agent}
           </span>
-          <span className="text-xs text-[var(--color-text-muted)] capitalize">
-            {agent.status}
+          <span className="text-xs text-[var(--color-text-muted)]">
+            {STATUS_LABELS[agent.status] ?? agent.status}
           </span>
         </div>
       ))}

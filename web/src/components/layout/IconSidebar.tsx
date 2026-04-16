@@ -3,10 +3,10 @@ import { NavLink } from "react-router-dom";
 import { cn } from "@/lib/utils";
 
 const navItems = [
-  { to: "/", icon: LayoutDashboard, label: "Dashboard" },
-  { to: "/new", icon: PlusCircle, label: "New Analysis" },
-  { to: "/history", icon: History, label: "History" },
-  { to: "/settings", icon: Settings, label: "Settings" },
+  { to: "/", icon: LayoutDashboard, label: "Dashboard 仪表盘" },
+  { to: "/new", icon: PlusCircle, label: "New Analysis 新建分析" },
+  { to: "/history", icon: History, label: "History 历史" },
+  { to: "/settings", icon: Settings, label: "Settings 设置" },
 ];
 
 export function IconSidebar() {

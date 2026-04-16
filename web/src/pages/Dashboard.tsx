@@ -33,16 +33,16 @@ export default function Dashboard() {
   const recentCompleted = analyses.filter((a) => a.status === "completed").slice(0, 5);
 
   const statCards = [
-    { label: "Active Tasks", value: stats?.running || 0, icon: Activity, color: "text-[var(--color-accent-blue)]" },
-    { label: "Completed", value: stats?.completed || 0, icon: CheckCircle, color: "text-[var(--color-accent-green)]" },
-    { label: "Success Rate", value: `${((stats?.success_rate || 0) * 100).toFixed(0)}%`, icon: BarChart3, color: "text-[var(--color-accent-purple)]" },
+    { label: "Active Tasks 活跃任务", value: stats?.running || 0, icon: Activity, color: "text-[var(--color-accent-blue)]" },
+    { label: "Completed 已完成", value: stats?.completed || 0, icon: CheckCircle, color: "text-[var(--color-accent-green)]" },
+    { label: "Success Rate 成功率", value: `${((stats?.success_rate || 0) * 100).toFixed(0)}%`, icon: BarChart3, color: "text-[var(--color-accent-purple)]" },
   ];
 
   return (
     <>
-      <ContextPanel title="Running Tasks">
+      <ContextPanel title="Running Tasks 运行中的任务">
         {runningTasks.length === 0 ? (
-          <p className="text-xs text-[var(--color-text-muted)] p-2">No active tasks</p>
+          <p className="text-xs text-[var(--color-text-muted)] p-2">No active tasks 暂无活跃任务</p>
         ) : (
           runningTasks.map((task) => (
             <button
@@ -88,13 +88,13 @@ export default function Dashboard() {
           </div>
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center gap-4">
-            <p className="text-[var(--color-text-muted)]">No active analysis. Start a new one!</p>
+            <p className="text-[var(--color-text-muted)]">No active analysis. Start a new one! 暂无分析任务，开始新的分析吧！</p>
             <button
               type="button"
               onClick={() => navigate("/new")}
               className="px-4 py-2 bg-[var(--color-accent-blue)] text-white rounded-lg hover:opacity-90 transition-opacity"
             >
-              New Analysis
+              New Analysis 新建分析
             </button>
           </div>
         )}
@@ -102,7 +102,7 @@ export default function Dashboard() {
         {recentCompleted.length > 0 && !activeAnalysisId && (
           <div className="p-4 border-t border-[var(--color-border)]">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)] mb-3">
-              Recent Analyses
+              Recent Analyses 最近的分析
             </h3>
             <div className="grid grid-cols-5 gap-3">
               {recentCompleted.map((a) => (

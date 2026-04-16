@@ -22,7 +22,7 @@ export function MessageStream() {
   if (messages.length === 0) {
     return (
       <div className="flex-1 flex items-center justify-center text-[var(--color-text-muted)]">
-        Waiting for agent messages...
+        Waiting for agent messages... 等待代理消息...
       </div>
     );
   }

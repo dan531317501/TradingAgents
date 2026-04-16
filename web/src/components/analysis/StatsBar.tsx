@@ -5,11 +5,11 @@ export function StatsBar() {
   const stats = useAnalysisStore((s) => s.runStats);
 
   const items = [
-    { icon: Brain, label: "LLM Calls", value: stats.llm_calls },
-    { icon: Wrench, label: "Tool Calls", value: stats.tool_calls },
-    { icon: ArrowDownToLine, label: "Tokens In", value: stats.tokens_in.toLocaleString() },
-    { icon: ArrowUpFromLine, label: "Tokens Out", value: stats.tokens_out.toLocaleString() },
-    { icon: Clock, label: "Elapsed", value: `${stats.elapsed_seconds}s` },
+    { icon: Brain, label: "LLM Calls 调用", value: stats.llm_calls },
+    { icon: Wrench, label: "Tool Calls 工具", value: stats.tool_calls },
+    { icon: ArrowDownToLine, label: "Tokens In 输入", value: stats.tokens_in.toLocaleString() },
+    { icon: ArrowUpFromLine, label: "Tokens Out 输出", value: stats.tokens_out.toLocaleString() },
+    { icon: Clock, label: "Elapsed 耗时", value: `${stats.elapsed_seconds}s` },
   ];
 
   return (

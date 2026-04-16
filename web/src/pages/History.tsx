@@ -50,29 +50,29 @@ export default function History() {
 
   return (
     <>
-      <ContextPanel title="Filters">
+      <ContextPanel title="Filters 筛选">
         <div className="space-y-3">
           <div>
-            <label className="text-xs text-[var(--color-text-muted)] uppercase">Status</label>
+            <label className="text-xs text-[var(--color-text-muted)] uppercase">Status 状态</label>
             <select
               value={statusFilter}
               onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
               className="w-full mt-1 px-2 py-1.5 bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded text-sm text-[var(--color-text-primary)] [color-scheme:dark]"
             >
-              <option value="">All</option>
-              <option value="completed">Completed</option>
-              <option value="failed">Failed</option>
-              <option value="cancelled">Cancelled</option>
+              <option value="">All 全部</option>
+              <option value="completed">Completed 已完成</option>
+              <option value="failed">Failed 失败</option>
+              <option value="cancelled">Cancelled 已取消</option>
             </select>
           </div>
           <div>
-            <label className="text-xs text-[var(--color-text-muted)] uppercase">Decision</label>
+            <label className="text-xs text-[var(--color-text-muted)] uppercase">Decision 决策</label>
             <select
               value={decisionFilter}
               onChange={(e) => { setDecisionFilter(e.target.value); setPage(1); }}
               className="w-full mt-1 px-2 py-1.5 bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded text-sm text-[var(--color-text-primary)] [color-scheme:dark]"
             >
-              <option value="">All</option>
+              <option value="">All 全部</option>
               <option value="BUY">BUY</option>
               <option value="SELL">SELL</option>
               <option value="HOLD">HOLD</option>
@@ -86,17 +86,17 @@ export default function History() {
       <div className="flex-1 flex flex-col overflow-hidden">
         <div className="p-4 border-b border-[var(--color-border)]">
           <div className="flex items-center gap-3">
-            <h1 className="text-xl font-bold text-[var(--color-text-primary)]">History</h1>
+            <h1 className="text-xl font-bold text-[var(--color-text-primary)]">History 历史记录</h1>
             <div className="flex-1 relative">
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-muted)]" />
               <input
                 value={search}
                 onChange={(e) => { setSearch(e.target.value.toUpperCase()); setPage(1); }}
-                placeholder="Search ticker..."
+                placeholder="Search ticker... 搜索股票..."
                 className="w-full pl-8 pr-3 py-1.5 bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-lg text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none focus:border-[var(--color-accent-blue)]"
               />
             </div>
-            <span className="text-xs text-[var(--color-text-muted)]">{total} results</span>
+            <span className="text-xs text-[var(--color-text-muted)]">{total} results 条结果</span>
           </div>
         </div>
 
@@ -104,11 +104,11 @@ export default function History() {
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-[var(--color-bg-primary)]">
               <tr className="border-b border-[var(--color-border)] text-[var(--color-text-muted)] text-xs uppercase tracking-wider">
-                <th className="text-left py-3 px-4">Ticker</th>
-                <th className="text-left py-3 px-4">Date</th>
-                <th className="text-left py-3 px-4">Decision</th>
-                <th className="text-left py-3 px-4">Status</th>
-                <th className="text-left py-3 px-4">Created</th>
+                <th className="text-left py-3 px-4">Ticker 代码</th>
+                <th className="text-left py-3 px-4">Date 日期</th>
+                <th className="text-left py-3 px-4">Decision 决策</th>
+                <th className="text-left py-3 px-4">Status 状态</th>
+                <th className="text-left py-3 px-4">Created 创建时间</th>
                 <th className="text-right py-3 px-4"></th>
               </tr>
             </thead>
@@ -143,9 +143,11 @@ export default function History() {
 
         {total > 20 && (
           <div className="flex items-center justify-center gap-2 p-3 border-t border-[var(--color-border)]">
-            <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)} className="px-3 py-1 text-sm border border-[var(--color-border)] rounded disabled:opacity-30">Prev</button>
-            <span className="text-xs text-[var(--color-text-muted)]">Page {page} of {Math.ceil(total / 20)}</span>
-            <button type="button" disabled={page * 20 >= total} onClick={() => setPage(page + 1)} className="px-3 py-1 text-sm border border-[var(--color-border)] rounded disabled:opacity-30">Next</button>
+            <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)} className="px-3 py-1 text-sm border border-[var(--color-border)] rounded disabled:opacity-30">Prev 上一页</button>
+            <span className="text-xs text-[var(--color-text-muted)]">
+              第 {page} 页 / 共 {Math.ceil(total / 20)} 页
+            </span>
+            <button type="button" disabled={page * 20 >= total} onClick={() => setPage(page + 1)} className="px-3 py-1 text-sm border border-[var(--color-border)] rounded disabled:opacity-30">Next 下一页</button>
           </div>
         )}
       </div>

@@ -47,7 +47,7 @@ export function ConfidenceChart({ decision, confidence = 0.5 }: ConfidenceChartP
         axisLabel: { show: false },
         detail: {
           valueAnimation: true,
-          formatter: `{value|${decision}}\n{sub|${(confidence * 100).toFixed(0)}% confidence}`,
+          formatter: `{value|${decision}}\n{sub|${(confidence * 100).toFixed(0)}% confidence 置信度}`,
           rich: {
             value: { fontSize: 20, fontWeight: "bold", color },
             sub: { fontSize: 12, color: "#8b949e", padding: [8, 0, 0, 0] },

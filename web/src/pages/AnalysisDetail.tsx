@@ -7,14 +7,14 @@ import type { AnalysisDetail as AnalysisDetailType } from "@/types";
 import { cn } from "@/lib/utils";
 
 const SECTION_LABELS: Record<string, string> = {
-  market_report: "Market Analysis",
-  sentiment_report: "Sentiment Analysis",
-  news_report: "News Analysis",
-  fundamentals_report: "Fundamentals Analysis",
-  investment_debate: "Investment Debate",
-  trader_plan: "Trader Plan",
-  risk_assessment: "Risk Assessment",
-  final_decision: "Final Decision",
+  market_report: "Market Analysis 市场分析",
+  sentiment_report: "Sentiment Analysis 情绪分析",
+  news_report: "News Analysis 新闻分析",
+  fundamentals_report: "Fundamentals Analysis 基本面分析",
+  investment_debate: "Investment Debate 投资辩论",
+  trader_plan: "Trader Plan 交易计划",
+  risk_assessment: "Risk Assessment 风险评估",
+  final_decision: "Final Decision 最终决策",
 };
 
 export default function AnalysisDetail() {
@@ -34,7 +34,7 @@ export default function AnalysisDetail() {
   }, [id]);
 
   if (!analysis) {
-    return <div className="flex-1 flex items-center justify-center text-[var(--color-text-muted)]">Loading...</div>;
+    return <div className="flex-1 flex items-center justify-center text-[var(--color-text-muted)]">Loading... 加载中...</div>;
   }
 
   const handleDelete = async () => {
@@ -43,9 +43,9 @@ export default function AnalysisDetail() {
   };
 
   const handleExport = () => {
-    let md = `# ${analysis.ticker} Analysis — ${analysis.analysis_date}\n\n`;
-    md += `**Decision:** ${analysis.decision || "N/A"}\n`;
-    md += `**Status:** ${analysis.status}\n\n---\n\n`;
+    let md = `# ${analysis.ticker} Analysis 分析 — ${analysis.analysis_date}\n\n`;
+    md += `**Decision 决策:** ${analysis.decision || "N/A"}\n`;
+    md += `**Status 状态:** ${analysis.status}\n\n---\n\n`;
     for (const [key, content] of Object.entries(analysis.reports)) {
       md += `## ${SECTION_LABELS[key] || key}\n\n${content}\n\n`;
     }
@@ -78,9 +78,9 @@ export default function AnalysisDetail() {
             {analysis.decision}
           </span>
         )}
-        <button type="button" onClick={handleExport} title="Export" className="p-2 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"><Download size={16} /></button>
-        <button type="button" onClick={() => navigate("/new")} title="Re-run" className="p-2 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"><RefreshCw size={16} /></button>
-        <button type="button" onClick={() => void handleDelete()} title="Delete" className="p-2 text-[var(--color-text-muted)] hover:text-[var(--color-accent-red)]"><Trash2 size={16} /></button>
+        <button type="button" onClick={handleExport} title="Export 导出" className="p-2 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"><Download size={16} /></button>
+        <button type="button" onClick={() => navigate("/new")} title="Re-run 重新运行" className="p-2 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"><RefreshCw size={16} /></button>
+        <button type="button" onClick={() => void handleDelete()} title="Delete 删除" className="p-2 text-[var(--color-text-muted)] hover:text-[var(--color-accent-red)]"><Trash2 size={16} /></button>
       </div>
 
       <div className="flex-1 flex overflow-hidden">

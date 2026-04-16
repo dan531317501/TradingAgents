@@ -25,7 +25,7 @@ export default function Settings() {
     void fetchApiKeys();
   }, [fetchSettings, fetchApiKeys]);
 
-  if (!settings) return <div className="flex-1 flex items-center justify-center text-[var(--color-text-muted)]">Loading...</div>;
+  if (!settings) return <div className="flex-1 flex items-center justify-center text-[var(--color-text-muted)]">Loading... 加载中...</div>;
 
   const handleSaveSettings = async (patch: Partial<SettingsData>) => {
     await updateSettings(patch);
@@ -40,14 +40,14 @@ export default function Settings() {
   };
 
   const sections: { id: Section; label: string }[] = [
-    { id: "llm", label: "LLM Configuration" },
-    { id: "apikeys", label: "API Keys" },
-    { id: "general", label: "General" },
+    { id: "llm", label: "LLM Configuration LLM 配置" },
+    { id: "apikeys", label: "API Keys 密钥管理" },
+    { id: "general", label: "General 通用设置" },
   ];
 
   return (
     <>
-      <ContextPanel title="Settings">
+      <ContextPanel title="Settings 设置">
         {sections.map((s) => (
           <button
             type="button"
@@ -67,10 +67,10 @@ export default function Settings() {
         <div className="max-w-2xl space-y-6">
           {section === "llm" && (
             <>
-              <h2 className="text-lg font-bold text-[var(--color-text-primary)]">LLM Configuration</h2>
+              <h2 className="text-lg font-bold text-[var(--color-text-primary)]">LLM Configuration LLM 配置</h2>
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm text-[var(--color-text-secondary)] mb-1">Provider</label>
+                  <label className="block text-sm text-[var(--color-text-secondary)] mb-1">Provider 提供商</label>
                   <select
                     value={settings.llm_provider}
                     onChange={(e) => void handleSaveSettings({ llm_provider: e.target.value })}
@@ -80,7 +80,7 @@ export default function Settings() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm text-[var(--color-text-secondary)] mb-1">Deep Think Model</label>
+                  <label className="block text-sm text-[var(--color-text-secondary)] mb-1">Deep Think Model 深度思考模型</label>
                   <input
                     value={settings.deep_think_llm}
                     onChange={(e) => void handleSaveSettings({ deep_think_llm: e.target.value })}
@@ -88,7 +88,7 @@ export default function Settings() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm text-[var(--color-text-secondary)] mb-1">Quick Think Model</label>
+                  <label className="block text-sm text-[var(--color-text-secondary)] mb-1">Quick Think Model 快速思考模型</label>
                   <input
                     value={settings.quick_think_llm}
                     onChange={(e) => void handleSaveSettings({ quick_think_llm: e.target.value })}
@@ -96,7 +96,7 @@ export default function Settings() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm text-[var(--color-text-secondary)] mb-1">Backend URL</label>
+                  <label className="block text-sm text-[var(--color-text-secondary)] mb-1">Backend URL 后端地址</label>
                   <input
                     value={settings.backend_url}
                     onChange={(e) => void handleSaveSettings({ backend_url: e.target.value })}
@@ -109,7 +109,7 @@ export default function Settings() {
 
           {section === "apikeys" && (
             <>
-              <h2 className="text-lg font-bold text-[var(--color-text-primary)]">API Keys</h2>
+              <h2 className="text-lg font-bold text-[var(--color-text-primary)]">API Keys 密钥管理</h2>
               <div className="space-y-3">
                 {API_KEY_NAMES.map((name) => {
                   const existing = apiKeys.find((k) => k.name === name);
@@ -119,7 +119,7 @@ export default function Settings() {
                         <span className="text-sm font-mono text-[var(--color-text-primary)]">{name}</span>
                         {existing && (
                           <div className="flex items-center gap-2">
-                            <span className="text-xs text-[var(--color-accent-green)]">Set</span>
+                            <span className="text-xs text-[var(--color-accent-green)]">Set 已设置</span>
                             <button type="button" onClick={() => void deleteApiKey(name)} className="text-[var(--color-text-muted)] hover:text-[var(--color-accent-red)]">
                               <Trash2 size={12} />
                             </button>
@@ -132,7 +132,7 @@ export default function Settings() {
                             type={showKey[name] ? "text" : "password"}
                             value={keyInputs[name] || ""}
                             onChange={(e) => setKeyInputs((prev) => ({ ...prev, [name]: e.target.value }))}
-                            placeholder={existing ? "Enter new value to update" : "Enter API key"}
+                            placeholder={existing ? "Enter new value to update 输入新值以更新" : "Enter API key 输入密钥"}
                             className="w-full px-3 py-1.5 pr-8 bg-[var(--color-bg-primary)] border border-[var(--color-border)] rounded text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)]"
                           />
                           <button
@@ -161,10 +161,10 @@ export default function Settings() {
 
           {section === "general" && (
             <>
-              <h2 className="text-lg font-bold text-[var(--color-text-primary)]">General</h2>
+              <h2 className="text-lg font-bold text-[var(--color-text-primary)]">General 通用设置</h2>
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm text-[var(--color-text-secondary)] mb-1">Output Language</label>
+                  <label className="block text-sm text-[var(--color-text-secondary)] mb-1">Output Language 输出语言</label>
                   <input
                     value={settings.output_language}
                     onChange={(e) => void handleSaveSettings({ output_language: e.target.value })}
@@ -172,7 +172,7 @@ export default function Settings() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm text-[var(--color-text-secondary)] mb-1">Default Debate Rounds</label>
+                  <label className="block text-sm text-[var(--color-text-secondary)] mb-1">Default Debate Rounds 默认辩论轮数</label>
                   <input
                     type="number"
                     value={settings.max_debate_rounds}

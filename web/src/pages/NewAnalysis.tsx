@@ -7,15 +7,15 @@ import { cn } from "@/lib/utils";
 
 const POPULAR_TICKERS = ["SPY", "NVDA", "AAPL", "TSLA", "MSFT", "GOOGL", "AMZN", "META"];
 const ANALYSTS = [
-  { id: "market", label: "Market (Technical)" },
-  { id: "social", label: "Social (Sentiment)" },
-  { id: "news", label: "News" },
-  { id: "fundamentals", label: "Fundamentals" },
+  { id: "market", label: "Market (Technical) 市场(技术)" },
+  { id: "social", label: "Social (Sentiment) 社交(情绪)" },
+  { id: "news", label: "News 新闻" },
+  { id: "fundamentals", label: "Fundamentals 基本面" },
 ];
 const DEPTHS = [
-  { value: 1, label: "Quick", desc: "1 debate round" },
-  { value: 3, label: "Standard", desc: "3 debate rounds" },
-  { value: 5, label: "Deep", desc: "5 debate rounds" },
+  { value: 1, label: "Quick 快速", desc: "1 debate round 1轮辩论" },
+  { value: 3, label: "Standard 标准", desc: "3 debate rounds 3轮辩论" },
+  { value: 5, label: "Deep 深度", desc: "5 debate rounds 5轮辩论" },
 ];
 
 export default function NewAnalysis() {
@@ -52,7 +52,7 @@ export default function NewAnalysis() {
     }
   };
 
-  const steps = ["Target", "Analysts", "Configuration", "Confirm"];
+  const steps = ["Target 目标", "Analysts 分析师", "Configuration 配置", "Confirm 确认"];
 
   return (
     <>
@@ -76,12 +76,12 @@ export default function NewAnalysis() {
 
       <div className="flex-1 flex items-start justify-center p-8 overflow-y-auto">
         <div className="w-full max-w-lg space-y-6">
-          <h1 className="text-xl font-bold text-[var(--color-text-primary)]">New Analysis</h1>
+          <h1 className="text-xl font-bold text-[var(--color-text-primary)]">New Analysis 新建分析</h1>
 
           {step === 0 && (
             <div className="space-y-4">
               <div>
-                <label className="block text-sm text-[var(--color-text-secondary)] mb-2">Ticker Symbol</label>
+                <label className="block text-sm text-[var(--color-text-secondary)] mb-2">Ticker Symbol 股票代码</label>
                 <input
                   value={ticker}
                   onChange={(e) => setTicker(e.target.value.toUpperCase())}
@@ -106,7 +106,7 @@ export default function NewAnalysis() {
                 </div>
               </div>
               <div>
-                <label className="block text-sm text-[var(--color-text-secondary)] mb-2">Analysis Date</label>
+                <label className="block text-sm text-[var(--color-text-secondary)] mb-2">Analysis Date 分析日期</label>
                 <input
                   type="date"
                   value={date}
@@ -121,14 +121,14 @@ export default function NewAnalysis() {
                 disabled={!ticker}
                 className="w-full py-2 bg-[var(--color-accent-blue)] text-white rounded-lg disabled:opacity-40"
               >
-                Next
+                Next 下一步
               </button>
             </div>
           )}
 
           {step === 1 && (
             <div className="space-y-4">
-              <span className="block text-sm text-[var(--color-text-secondary)]">Select Analysts</span>
+              <span className="block text-sm text-[var(--color-text-secondary)]">Select Analysts 选择分析师</span>
               {ANALYSTS.map((a) => (
                 <label
                   key={a.id}
@@ -149,15 +149,15 @@ export default function NewAnalysis() {
                 </label>
               ))}
               <div className="flex gap-3">
-                <button type="button" onClick={() => setStep(0)} className="flex-1 py-2 border border-[var(--color-border)] text-[var(--color-text-secondary)] rounded-lg">Back</button>
-                <button type="button" onClick={() => setStep(2)} disabled={analysts.length === 0} className="flex-1 py-2 bg-[var(--color-accent-blue)] text-white rounded-lg disabled:opacity-40">Next</button>
+                <button type="button" onClick={() => setStep(0)} className="flex-1 py-2 border border-[var(--color-border)] text-[var(--color-text-secondary)] rounded-lg">Back 上一步</button>
+                <button type="button" onClick={() => setStep(2)} disabled={analysts.length === 0} className="flex-1 py-2 bg-[var(--color-accent-blue)] text-white rounded-lg disabled:opacity-40">Next 下一步</button>
               </div>
             </div>
           )}
 
           {step === 2 && (
             <div className="space-y-4">
-              <span className="block text-sm text-[var(--color-text-secondary)]">Research Depth</span>
+              <span className="block text-sm text-[var(--color-text-secondary)]">Research Depth 研究深度</span>
               <div className="grid grid-cols-3 gap-3">
                 {DEPTHS.map((d) => (
                   <button
@@ -177,8 +177,8 @@ export default function NewAnalysis() {
                 ))}
               </div>
               <div className="flex gap-3">
-                <button type="button" onClick={() => setStep(1)} className="flex-1 py-2 border border-[var(--color-border)] text-[var(--color-text-secondary)] rounded-lg">Back</button>
-                <button type="button" onClick={() => setStep(3)} className="flex-1 py-2 bg-[var(--color-accent-blue)] text-white rounded-lg">Next</button>
+                <button type="button" onClick={() => setStep(1)} className="flex-1 py-2 border border-[var(--color-border)] text-[var(--color-text-secondary)] rounded-lg">Back 上一步</button>
+                <button type="button" onClick={() => setStep(3)} className="flex-1 py-2 bg-[var(--color-accent-blue)] text-white rounded-lg">Next 下一步</button>
               </div>
             </div>
           )}
@@ -187,26 +187,26 @@ export default function NewAnalysis() {
             <div className="space-y-4">
               <div className="bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-lg p-4 space-y-3">
                 <div className="flex justify-between text-sm">
-                  <span className="text-[var(--color-text-muted)]">Ticker</span>
+                  <span className="text-[var(--color-text-muted)]">Ticker 代码</span>
                   <span className="text-[var(--color-text-primary)] font-semibold">{ticker}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-[var(--color-text-muted)]">Date</span>
+                  <span className="text-[var(--color-text-muted)]">Date 日期</span>
                   <span className="text-[var(--color-text-primary)]">{date}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-[var(--color-text-muted)]">Analysts</span>
+                  <span className="text-[var(--color-text-muted)]">Analysts 分析师</span>
                   <span className="text-[var(--color-text-primary)]">{analysts.join(", ")}</span>
                 </div>
                 <div className="flex justify-between text-sm">
-                  <span className="text-[var(--color-text-muted)]">Depth</span>
+                  <span className="text-[var(--color-text-muted)]">Depth 深度</span>
                   <span className="text-[var(--color-text-primary)]">{DEPTHS.find((d) => d.value === depth)?.label}</span>
                 </div>
               </div>
               <div className="flex gap-3">
-                <button type="button" onClick={() => setStep(2)} className="flex-1 py-2 border border-[var(--color-border)] text-[var(--color-text-secondary)] rounded-lg">Back</button>
+                <button type="button" onClick={() => setStep(2)} className="flex-1 py-2 border border-[var(--color-border)] text-[var(--color-text-secondary)] rounded-lg">Back 上一步</button>
                 <button type="button" onClick={handleSubmit} disabled={submitting} className="flex-1 py-2 bg-[var(--color-accent-green)] text-white rounded-lg disabled:opacity-60">
-                  {submitting ? "Starting..." : "Start Analysis"}
+                  {submitting ? "Starting... 启动中..." : "Start Analysis 开始分析"}
                 </button>
               </div>
             </div>
