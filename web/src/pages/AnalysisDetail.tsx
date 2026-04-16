@@ -1,0 +1,116 @@
+import { useEffect, useState } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { ArrowLeft, Download, RefreshCw, Trash2 } from "lucide-react";
+import { ReportViewer } from "@/components/analysis/ReportViewer";
+import * as api from "@/api/analyses";
+import type { AnalysisDetail as AnalysisDetailType } from "@/types";
+import { cn } from "@/lib/utils";
+
+const SECTION_LABELS: Record<string, string> = {
+  market_report: "Market Analysis",
+  sentiment_report: "Sentiment Analysis",
+  news_report: "News Analysis",
+  fundamentals_report: "Fundamentals Analysis",
+  investment_debate: "Investment Debate",
+  trader_plan: "Trader Plan",
+  risk_assessment: "Risk Assessment",
+  final_decision: "Final Decision",
+};
+
+export default function AnalysisDetail() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const [analysis, setAnalysis] = useState<AnalysisDetailType | null>(null);
+  const [activeTab, setActiveTab] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (id) {
+      void api.getAnalysis(id).then((data) => {
+        setAnalysis(data);
+        const sections = Object.keys(data.reports || {});
+        if (sections.length > 0) setActiveTab(sections[0]);
+      });
+    }
+  }, [id]);
+
+  if (!analysis) {
+    return <div className="flex-1 flex items-center justify-center text-[var(--color-text-muted)]">Loading...</div>;
+  }
+
+  const handleDelete = async () => {
+    await api.deleteAnalysis(analysis.id);
+    navigate("/history");
+  };
+
+  const handleExport = () => {
+    let md = `# ${analysis.ticker} Analysis — ${analysis.analysis_date}\n\n`;
+    md += `**Decision:** ${analysis.decision || "N/A"}\n`;
+    md += `**Status:** ${analysis.status}\n\n---\n\n`;
+    for (const [key, content] of Object.entries(analysis.reports)) {
+      md += `## ${SECTION_LABELS[key] || key}\n\n${content}\n\n`;
+    }
+    const blob = new Blob([md], { type: "text/markdown" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${analysis.ticker}_${analysis.analysis_date}.md`;
+    a.click();
+  };
+
+  const sections = Object.keys(analysis.reports || {});
+
+  return (
+    <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex items-center gap-4 p-4 border-b border-[var(--color-border)]">
+        <button type="button" onClick={() => navigate("/history")} className="text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]">
+          <ArrowLeft size={20} />
+        </button>
+        <div className="flex-1">
+          <h1 className="text-xl font-bold text-[var(--color-text-primary)]">{analysis.ticker}</h1>
+          <span className="text-sm text-[var(--color-text-muted)]">{analysis.analysis_date}</span>
+        </div>
+        {analysis.decision && (
+          <span className={cn(
+            "text-sm font-bold px-3 py-1 rounded",
+            analysis.decision === "BUY" || analysis.decision === "OVERWEIGHT" ? "bg-[var(--color-accent-green)]/20 text-[var(--color-accent-green)]" :
+            analysis.decision === "SELL" || analysis.decision === "UNDERWEIGHT" ? "bg-[var(--color-accent-red)]/20 text-[var(--color-accent-red)]" :
+            "bg-[var(--color-accent-yellow)]/20 text-[var(--color-accent-yellow)]",
+          )}>
+            {analysis.decision}
+          </span>
+        )}
+        <button type="button" onClick={handleExport} title="Export" className="p-2 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"><Download size={16} /></button>
+        <button type="button" onClick={() => navigate("/new")} title="Re-run" className="p-2 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"><RefreshCw size={16} /></button>
+        <button type="button" onClick={() => void handleDelete()} title="Delete" className="p-2 text-[var(--color-text-muted)] hover:text-[var(--color-accent-red)]"><Trash2 size={16} /></button>
+      </div>
+
+      <div className="flex-1 flex overflow-hidden">
+        <div className="w-48 shrink-0 border-r border-[var(--color-border)] overflow-y-auto p-2">
+          {sections.map((key) => (
+            <button
+              type="button"
+              key={key}
+              onClick={() => setActiveTab(key)}
+              className={cn(
+                "w-full text-left px-3 py-2 rounded-md text-sm mb-1 transition-colors",
+                activeTab === key
+                  ? "bg-[var(--color-bg-tertiary)] text-[var(--color-text-primary)]"
+                  : "text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-secondary)]",
+              )}
+            >
+              {SECTION_LABELS[key] || key}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-4">
+          {activeTab && analysis.reports[activeTab] && (
+            <ReportViewer
+              title={SECTION_LABELS[activeTab] || activeTab}
+              content={analysis.reports[activeTab]}
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
