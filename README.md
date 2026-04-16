@@ -179,6 +179,31 @@ An interface will appear showing results as they load, letting you track the age
   <img src="assets/cli/cli_transaction.png" width="100%" style="display: inline-block; margin: 0 2%;">
 </p>
 
+### Web UI Usage
+
+TradingAgents also comes with a modern web-based interface that replaces the CLI with a full-featured dashboard.
+
+**Start the backend:**
+```bash
+tradingagents-server          # installed command (port 8080)
+python -m server.main         # alternative: run directly from source
+```
+
+**Start the frontend:**
+```bash
+cd web
+npm install                   # first time only
+npm run dev                   # development server (port 5173)
+```
+
+Open `http://localhost:5173` in your browser. The web UI provides:
+- **Dashboard** — Real-time monitoring of running analyses with live agent status
+- **New Analysis** — Step-by-step wizard to configure and launch analyses
+- **History** — Browse, search, and compare past analysis results
+- **Settings** — Configure LLM providers, API keys, and preferences
+
+The web UI supports concurrent analysis tasks, persistent history (SQLite), and real-time streaming via WebSocket.
+
 ## TradingAgents Package
 
 ### Implementation Details
