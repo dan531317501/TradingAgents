@@ -1,11 +1,15 @@
 import asyncio
 import os
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from typing import Any, Optional
 
 from server.core.stream_processor import process_chunk
+
+ANALYST_ORDER = ["market", "social", "news", "fundamentals"]
+_graph_lock = threading.Lock()
 
 _executor = ThreadPoolExecutor(max_workers=6)
 
@@ -45,16 +49,19 @@ def _run_analysis_sync(
     from tradingagents.graph.trading_graph import TradingAgentsGraph
     from cli.stats_handler import StatsCallbackHandler
 
-    stats_handler = StatsCallbackHandler()
-    ta = TradingAgentsGraph(
-        selected_analysts=analysts,
-        debug=True,
-        config=config,
-        callbacks=[stats_handler],
-    )
+    analysts = [a for a in ANALYST_ORDER if a in analysts]
 
-    init_state = ta.propagator.create_initial_state(ticker, analysis_date)
-    args = ta.propagator.get_graph_args(callbacks=[stats_handler])
+    stats_handler = StatsCallbackHandler()
+    with _graph_lock:
+        ta = TradingAgentsGraph(
+            selected_analysts=analysts,
+            debug=True,
+            config=config,
+            callbacks=[stats_handler],
+        )
+
+        init_state = ta.propagator.create_initial_state(ticker, analysis_date)
+        args = ta.propagator.get_graph_args(callbacks=[stats_handler])
 
     seen_reports: set[str] = set()
     final_state = None
@@ -76,7 +83,7 @@ def _run_analysis_sync(
             "elapsed_seconds": round(elapsed, 1),
         })
 
-    if final_state and "final_trade_decision" in final_state:
+    if final_state and final_state.get("final_trade_decision"):
         signal = ta.process_signal(final_state["final_trade_decision"])
     else:
         signal = "UNKNOWN"

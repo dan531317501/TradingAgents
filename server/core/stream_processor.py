@@ -89,13 +89,29 @@ def process_chunk(chunk: dict[str, Any], seen_reports: set[str]) -> list[dict]:
 
     if "risk_debate_state" in chunk:
         risk = chunk["risk_debate_state"]
-        if isinstance(risk, dict) and risk.get("risk_debate_state"):
-            messages.append({
-                "type": "report_section",
-                "section": "risk_assessment",
-                "content": str(risk["risk_debate_state"]),
-                "timestamp": _now_iso(),
-            })
+        if isinstance(risk, dict):
+            parts = []
+            for key in ("aggressive_history", "conservative_history", "neutral_history"):
+                val = risk.get(key)
+                if val:
+                    if isinstance(val, list):
+                        parts.append(str(val[-1]))
+                    else:
+                        parts.append(str(val))
+            if parts:
+                messages.append({
+                    "type": "report_section",
+                    "section": "risk_assessment",
+                    "content": "\n\n".join(parts),
+                    "timestamp": _now_iso(),
+                })
+            if risk.get("judge_decision"):
+                messages.append({
+                    "type": "report_section",
+                    "section": "risk_assessment",
+                    "content": str(risk["judge_decision"]),
+                    "timestamp": _now_iso(),
+                })
 
     if "final_trade_decision" in chunk and chunk["final_trade_decision"]:
         messages.append({

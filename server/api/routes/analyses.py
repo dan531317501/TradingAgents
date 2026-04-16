@@ -14,6 +14,8 @@ from server.db.repositories import AnalysisRepository
 
 router = APIRouter(prefix="/api/v1/analyses", tags=["analyses"])
 
+VALID_ANALYSTS = {"market", "social", "news", "fundamentals"}
+
 
 def _analysis_to_response(a) -> dict:
     return {
@@ -33,6 +35,13 @@ def _analysis_to_response(a) -> dict:
 
 @router.post("", response_model=AnalysisResponse, status_code=201)
 async def create_analysis(body: AnalysisCreate, session: AsyncSession = Depends(get_session)):
+    invalid = set(body.analysts) - VALID_ANALYSTS
+    if invalid:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid analysts: {invalid}. Valid: {VALID_ANALYSTS}",
+        )
+
     repo = AnalysisRepository(session)
     config_snapshot = {
         "analysts": body.analysts,
