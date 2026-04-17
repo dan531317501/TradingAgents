@@ -12,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from server.config import get_config
 from server.db.database import init_db, close_db
 from server.utils.crypto import init_crypto
-from server.api.routes import analyses, settings, models
+from server.api.routes import analyses, settings, models, markets
 from server.api.websocket import ws_manager
 
 
@@ -39,6 +39,7 @@ app.add_middleware(
 app.include_router(analyses.router)
 app.include_router(settings.router)
 app.include_router(models.router)
+app.include_router(markets.router)
 
 
 @app.websocket("/api/v1/ws/analyses/{analysis_id}")
