@@ -131,6 +131,27 @@ For local models with Ollama:
 docker compose --profile ollama run --rm tradingagents-ollama
 ```
 
+### Supported Markets
+
+TradingAgents currently supports analysis on three markets:
+
+| Market | Ticker format | Examples | Data source |
+|---|---|---|---|
+| US 美股 | Plain symbol | `AAPL`, `SPY`, `BRK-B` | yfinance + alpha_vantage |
+| HK 港股 | `<5-digit>.HK` | `00700.HK`, `09988.HK` | akshare (primary) + yfinance |
+| CN A 股 | `<6-digit>.SH/.SZ` | `600519.SH`, `000858.SZ`, `300750.SZ` | akshare |
+
+You may input a ticker as plain digits — TradingAgents auto-detects the market:
+
+| Input | Detected | Normalized |
+|---|---|---|
+| `600519` | A-share Shanghai | `600519.SH` |
+| `300750` | A-share Shenzhen ChiNext | `300750.SZ` |
+| `0700` / `700` / `00700` | HK | `00700.HK` |
+| `AAPL` | US | `AAPL` |
+
+China A-share/HK news, fundamentals, and price data are fetched via [akshare](https://github.com/akfamily/akshare) (no API key required). Reports default to Chinese for these markets via the `output_language` setting.
+
 ### Required APIs
 
 TradingAgents supports multiple LLM providers. Set the API key for your chosen provider:
@@ -181,22 +202,30 @@ An interface will appear showing results as they load, letting you track the age
 
 ### Web UI Usage
 
-TradingAgents also comes with a modern web-based interface that replaces the CLI with a full-featured dashboard.
+TradingAgents also comes with a modern web-based UI that replaces the CLI with a full-featured dashboard.
 
-**Start the backend:**
+> **Note:** Both the CLI (`tradingagents`) and the Web UI (`tradingagents-server`) embed the `tradingagents` library directly — no separate service needs to be running. They are two alternative interfaces to the same analysis engine.
+
+**One-command launch (recommended):**
 ```bash
-tradingagents-server          # installed command (port 8080)
+tradingagents-server          # starts API server + serves built frontend at http://localhost:8123
 python -m server.main         # alternative: run directly from source
 ```
+On the first run, the server automatically builds the frontend if `web/dist/` does not exist (requires Node.js and npm). After that, open `http://localhost:8123` directly.
 
-**Start the frontend:**
+**Development mode** (separate frontend dev server with hot reload):
 ```bash
+# Terminal 1: start backend API only
+TRADINGAGENTS_DEV=1 tradingagents-server    # port 8123, with auto-reload
+
+# Terminal 2: start Vite dev server
 cd web
 npm install                   # first time only
-npm run dev                   # development server (port 5173)
+npm run dev                   # port 5173, proxies API to 8123
 ```
+In dev mode, open `http://localhost:5173`.
 
-Open `http://localhost:5173` in your browser. The web UI provides:
+The web UI provides:
 - **Dashboard** — Real-time monitoring of running analyses with live agent status
 - **New Analysis** — Step-by-step wizard to configure and launch analyses
 - **History** — Browse, search, and compare past analysis results
@@ -222,6 +251,18 @@ ta = TradingAgentsGraph(debug=True, config=DEFAULT_CONFIG.copy())
 
 # forward propagate
 _, decision = ta.propagate("NVDA", "2026-01-15")
+print(decision)
+```
+
+You can also analyze HK or A-share tickers without changing any settings — the framework auto-routes to the right vendor:
+
+```python
+# A-share example
+_, decision = ta.propagate("600519.SH", "2026-04-15")
+print(decision)
+
+# HK example
+_, decision = ta.propagate("00700.HK", "2026-04-15")
 print(decision)
 ```
 
