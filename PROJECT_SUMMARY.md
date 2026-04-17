@@ -14,6 +14,7 @@ TradingAgents 是一个多 Agent LLM 金融交易框架，模拟真实交易公�
 - **前端样式**: TailwindCSS 4 + shadcn/ui (Dark Terminal 主题)
 - **图表**: Apache ECharts
 - **状态管理**: Zustand
+- **多市场数据**: akshare (A股/港股) + yfinance (美股/港股 fallback) + alpha_vantage (美股)
 
 ## 代码结构
 
@@ -23,6 +24,12 @@ TradingAgents/
 │   ├── graph/              # LangGraph 交易图 (TradingAgentsGraph)
 │   ├── agents/             # Agent 定义 (分析师、研究员、交易员等)
 │   ├── dataflows/          # 数据流工具 (股票数据、新闻等)
+│   │   ├── interface.py    # vendor 路由入口（按市场自动选 vendor 链）
+│   │   ├── markets.py      # 市场识别、ticker 规范化、vendor 格式适配
+│   │   ├── calendars.py    # A股/港股交易日历缓存
+│   │   ├── akshare/        # akshare vendor 包（A股+港股）
+│   │   ├── y_finance.py    # yfinance vendor（美股）
+│   │   └── alpha_vantage*.py # Alpha Vantage vendor（美股）
 │   ├── llm_clients/        # 多 LLM provider 客户端
 │   └── default_config.py   # 默认配置
 ├── cli/                    # 终端交互界面
@@ -33,7 +40,7 @@ TradingAgents/
 │   ├── main.py             # FastAPI app, CORS, WebSocket
 │   ├── config.py           # 服务器配置
 │   ├── api/                # REST API 路由
-│   │   ├── routes/         # analyses, settings, models 端点
+│   │   ├── routes/         # analyses, settings, models, markets 端点
 │   │   ├── schemas.py      # Pydantic 请求/响应模型
 │   │   └── websocket.py    # WebSocket 连接管理
 │   ├── core/               # 核心业务逻辑
@@ -82,22 +89,37 @@ TradingAgents/
 - 混合实时展示 (消息流 + Agent 状态面板)
 - 5 个页面: Dashboard, New Analysis, History, Analysis Detail, Settings
 
+### 多市场支持
+- 三大市场：美股 / 港股 / A 股（沪深主板/科创板/创业板）
+- ticker 智能识别：用户输入纯数字（`600519`、`0700`）或带后缀代码均可
+- 数据 vendor 按市场自动路由：A 股/港股优先 akshare，美股保持 yfinance
+- Agent 提示词按市场本地化（搜索词、监管语境、交易规则提示）
+- A 股/港股交易日历集成，避免 `look_back_days` 计算偏差
+- API: `GET /api/v1/markets/detect`、`GET /api/v1/markets/popular`
+- Web NewAnalysis 步骤 1 提供市场 Tab 切换 + 实时识别提示
+
 ## 使用方式
+
+> CLI 和 Web UI 都直接嵌入 `tradingagents` 库，不需要启动额外服务。两者是同一分析引擎的两种界面。
 
 ### CLI
 ```bash
-tradingagents          # 终端交互界面
+tradingagents          # 终端交互界面（一条命令即可）
 python -m cli.main     # 从源码运行
 ```
 
-### Web UI
+### Web UI（一键启动）
 ```bash
-# 启动后端 (端口 8080)
-tradingagents-server
-# 或: python -m server.main
+tradingagents-server   # 同时启动 API 后端 + 前端界面
+# 访问 http://localhost:8123
+```
 
-# 启动前端 (端口 5173)
-cd web && npm run dev
+### Web UI（开发模式）
+```bash
+# 终端1: API 后端（带热重载）
+TRADINGAGENTS_DEV=1 tradingagents-server
 
+# 终端2: Vite 前端开发服务器
+cd web && npm install && npm run dev
 # 访问 http://localhost:5173
 ```
