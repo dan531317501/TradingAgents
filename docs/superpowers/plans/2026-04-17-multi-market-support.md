@@ -1626,9 +1626,7 @@ trade_date
 Create `tests/dataflows/test_calendars.py`:
 
 ```python
-from datetime import datetime
 from pathlib import Path
-from unittest.mock import patch
 
 import pandas as pd
 import pytest
@@ -1645,7 +1643,7 @@ FIXTURES = Path(__file__).parent.parent / "fixtures" / "akshare"
 
 @pytest.fixture
 def isolated_cache_dir(tmp_path, monkeypatch):
-    """Isolate calendar cache to a tmp dir, seed with fixture content."""
+    """Isolate calendar cache to a tmp dir."""
     monkeypatch.setattr(
         "tradingagents.dataflows.config.get_config",
         lambda: {"data_cache_dir": str(tmp_path)},
@@ -1711,21 +1709,27 @@ class TestRefreshTradeDates:
         assert called["yes"]
         assert path.exists()
 
-    def test_hk_uses_index_history(self, isolated_cache_dir, monkeypatch):
+    def test_hk_uses_tencent_history(self, isolated_cache_dir, monkeypatch):
+        """HK calendar derived from 00700 (Tencent) daily history; uses stock_hk_hist."""
         captured = {}
         df = pd.DataFrame({
-            "date": ["2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17"],
-            "close": [25000, 25100, 25200, 25300, 25400],
+            "日期": ["2026-04-13", "2026-04-14", "2026-04-15", "2026-04-16", "2026-04-17"],
+            "开盘": [500, 501, 502, 503, 504],
+            "收盘": [501, 502, 503, 504, 505],
+            "最高": [505, 506, 507, 508, 509],
+            "最低": [499, 500, 501, 502, 503],
+            "成交量": [10000, 11000, 12000, 13000, 14000],
         })
 
-        def fake_hk_index(symbol, start_date, end_date):
-            captured["symbol"] = symbol
+        def fake_hk_hist(**kwargs):
+            captured.update(kwargs)
             return df.copy()
 
-        monkeypatch.setattr("akshare.stock_hk_index_daily_em", fake_hk_index)
+        monkeypatch.setattr("akshare.stock_hk_hist", fake_hk_hist)
         path = _cache_path(Market.HK)
         _refresh_trade_dates(Market.HK, path)
-        assert captured["symbol"] == "HSI"
+        assert captured["symbol"] == "00700"
+        assert captured["period"] == "daily"
         assert path.exists()
         loaded = pd.read_csv(path)
         assert "trade_date" in loaded.columns
@@ -1744,14 +1748,16 @@ Expected: FAIL — `calendars` module doesn't exist.
 Create `tradingagents/dataflows/calendars.py`:
 
 ```python
-"""Trading calendars for HK and A-share markets (US continues to use yfinance native filtering).
+"""Trading calendars for HK and A-share markets.
+
+US continues to use yfinance native filtering — calling previous_trading_days
+on US raises NotImplementedError.
 
 Caches per-market trading-day lists in the data_cache_dir, refreshed every 24h.
 
-For A-share: directly uses akshare.tool_trade_date_hist_sina().
-For HK:      uses ^HSI (Hang Seng Index) historical daily data; trading days
-             are derived from the unique dates that appear (indexes only trade
-             on actual market days).
+For A-share: uses akshare.tool_trade_date_hist_sina().
+For HK:      uses ak.stock_hk_hist on Tencent (00700), an extremely active
+             blue-chip that trades every market day, and extracts unique dates.
 """
 from __future__ import annotations
 
@@ -1761,16 +1767,17 @@ from pathlib import Path
 
 import pandas as pd
 
-from tradingagents.dataflows.config import get_config
+import tradingagents.dataflows.config as config
 from tradingagents.dataflows.markets import Market
 
 logger = logging.getLogger(__name__)
 
 _CACHE_TTL_HOURS = 24
+_HK_PROXY_TICKER = "00700"  # Tencent: blue-chip with daily fills
 
 
 def _cache_path(market: Market) -> Path:
-    cache_dir = Path(get_config()["data_cache_dir"])
+    cache_dir = Path(config.get_config()["data_cache_dir"])
     cache_dir.mkdir(parents=True, exist_ok=True)
     return cache_dir / f"{market.value.lower()}_trade_dates.csv"
 
@@ -1794,8 +1801,14 @@ def _refresh_trade_dates(market: Market, path: Path) -> None:
     elif market == Market.HK:
         end = datetime.now().strftime("%Y%m%d")
         start = (datetime.now() - timedelta(days=365 * 5)).strftime("%Y%m%d")
-        ohlcv = ak.stock_hk_index_daily_em(symbol="HSI", start_date=start, end_date=end)
-        date_col = "date" if "date" in ohlcv.columns else ohlcv.columns[0]
+        ohlcv = ak.stock_hk_hist(
+            symbol=_HK_PROXY_TICKER,
+            period="daily",
+            start_date=start,
+            end_date=end,
+            adjust="",
+        )
+        date_col = "日期" if "日期" in ohlcv.columns else ohlcv.columns[0]
         unique_dates = pd.to_datetime(ohlcv[date_col]).dt.date.drop_duplicates()
         out = pd.DataFrame({"trade_date": unique_dates.astype(str).tolist()})
         out.to_csv(path, index=False)
@@ -1809,7 +1822,10 @@ def _load_trade_dates(market: Market) -> list[str]:
         try:
             _refresh_trade_dates(market, path)
         except Exception as e:
-            logger.warning("calendar refresh failed for %s: %s; using stale cache if present", market, e)
+            logger.warning(
+                "calendar refresh failed for %s: %s; using stale cache if present",
+                market, e,
+            )
             if not path.exists():
                 raise
     df = pd.read_csv(path)
@@ -1821,12 +1837,13 @@ def previous_trading_days(market: Market, end_date: str, n: int) -> list[str]:
 
     Order: descending (most recent first).
 
-    US is not supported here — call yfinance directly which uses calendar-day
-    fetches naturally filtered by the exchange.
+    US is not supported — call yfinance directly which uses calendar-day fetches
+    naturally filtered by the exchange.
     """
     if market == Market.US:
         raise NotImplementedError(
-            "US market uses yfinance native date filtering; do not call previous_trading_days for US."
+            "US market uses yfinance native date filtering; "
+            "do not call previous_trading_days for US."
         )
     end_dt = pd.Timestamp(end_date).date()
     all_dates = [pd.Timestamp(d).date() for d in _load_trade_dates(market)]
@@ -4130,7 +4147,7 @@ vendor 内部使用 vendor 原生的 ticker 格式（akshare 用 `600519`/`00700
 |---|---|---|---|
 | Insider transactions | yfinance 提供 | 仅 SDI 摘要（akshare 无明细）| 不公开（返回提示）|
 | 涨跌幅限制 | 无 | 无 | ±10% / ±5%(ST) / ±20%(STAR) |
-| 交易日历 | yfinance 自然过滤 | akshare ^HSI 推算 | akshare `tool_trade_date_hist_sina` |
+| 交易日历 | yfinance 自然过滤 | akshare 腾讯（00700）日线日期推算 | akshare `tool_trade_date_hist_sina` |
 | 货币 | USD | HKD | CNY |
 | 财报频率 | 季度 (10-Q) / 年度 (10-K) | 中报 + 年度 | 季报 + 半年报 + 年报 |
 

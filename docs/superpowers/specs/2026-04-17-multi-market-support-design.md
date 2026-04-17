@@ -457,19 +457,25 @@ def _refresh_trade_dates(market: Market, path: Path) -> None:
     """从 akshare 拉取交易日列表并写入缓存。
 
     A 股：直接调 ak.tool_trade_date_hist_sina()
-    港股：akshare 无独立港股交易日历接口，从恒指 OHLCV 推出
-          （拉取近 5 年 ^HSI 数据，每个 trading day 都在数据中）
+    港股：akshare 无独立港股交易日历接口；`stock_hk_index_daily_em` 在 akshare 1.18.x
+          仅接受 `symbol`、无日期范围参数。改用腾讯（00700）日线 `stock_hk_hist` 的
+          日期列作为交易日代理（高流动性蓝筹，正常交易日均有成交）。
     """
     import akshare as ak
     if market == Market.CN:
         df = ak.tool_trade_date_hist_sina()
         df.rename(columns={df.columns[0]: "trade_date"}, inplace=True)
     elif market == Market.HK:
-        # 用恒指作为交易日代理；从 5 年前到今天
         end = pd.Timestamp.today().strftime("%Y%m%d")
         start = (pd.Timestamp.today() - pd.DateOffset(years=5)).strftime("%Y%m%d")
-        ohlcv = ak.stock_hk_index_daily_em(symbol="HSI", start_date=start, end_date=end)
-        df = pd.DataFrame({"trade_date": pd.to_datetime(ohlcv["date"]).dt.date.unique()})
+        ohlcv = ak.stock_hk_hist(
+            symbol="00700", period="daily",
+            start_date=start, end_date=end, adjust="",
+        )
+        date_col = "日期" if "日期" in ohlcv.columns else ohlcv.columns[0]
+        df = pd.DataFrame({
+            "trade_date": pd.to_datetime(ohlcv[date_col]).dt.date.drop_duplicates(),
+        })
     else:
         raise ValueError(f"calendar not supported for market {market}")
     df.to_csv(path, index=False)
