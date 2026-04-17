@@ -150,7 +150,7 @@ You may input a ticker as plain digits — TradingAgents auto-detects the market
 | `0700` / `700` / `00700` | HK | `00700.HK` |
 | `AAPL` | US | `AAPL` |
 
-China A-share/HK news, fundamentals, and price data are fetched via [akshare](https://github.com/akfamily/akshare) (no API key required). Reports default to Chinese for these markets via the `output_language` setting.
+China A-share/HK news, fundamentals, and price data are fetched via [akshare](https://github.com/akfamily/akshare) (no API key required). Set `output_language` to `Chinese` (in CLI / Web Settings / `default_config.py`) to receive Chinese-language reports — the framework defaults to English regardless of market.
 
 ### Required APIs
 
