@@ -301,7 +301,7 @@ def _adapt_args_for_vendor(method: str, vendor: str, args: tuple) -> tuple:
 | `get_balance_sheet(ticker, freq, curr_date)` | `ak.stock_balance_sheet_by_report_em(symbol)` | `ak.stock_financial_hk_report_em(stock=symbol, symbol="资产负债表", indicator=freq_zh)` |
 | `get_cashflow(ticker, freq, curr_date)` | `ak.stock_cash_flow_sheet_by_report_em(symbol)` | `ak.stock_financial_hk_report_em(stock=symbol, symbol="现金流量表", indicator=freq_zh)` |
 | `get_income_statement(ticker, freq, curr_date)` | `ak.stock_profit_sheet_by_report_em(symbol)` | `ak.stock_financial_hk_report_em(stock=symbol, symbol="利润表", indicator=freq_zh)` |
-| `get_news(ticker, start, end)` | `ak.stock_news_em(symbol)` 后按日期过滤 | `ak.stock_hk_news_em(symbol)` 若不存在则降级到 `ak.stock_news_main_cx()` |
+| `get_news(ticker, start, end)` | `ak.stock_news_em(symbol)` 后按日期过滤 | `ak.stock_news_em(symbol)` 后按日期过滤（港股 5 位代码，与 A 股同一接口） |
 | `get_global_news(curr_date, look_back_days, limit)` | `ak.stock_news_main_cx()` | 同左 |
 | `get_insider_transactions(ticker)` | 返回提示文案"中国 A 股不公开个股内部交易；可参考十大流通股东变动" | 港股同（提示），返回固定字符串 |
 

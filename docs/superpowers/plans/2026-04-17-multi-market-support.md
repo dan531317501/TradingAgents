@@ -1453,32 +1453,28 @@ def get_news(
     start_date: Annotated[str, "Start date yyyy-mm-dd"],
     end_date: Annotated[str, "End date yyyy-mm-dd"],
 ) -> str:
-    market = detect_market(ticker)
-    ak_symbol = to_vendor_symbol(ticker, "akshare")
+    """A 股与港股均使用 `ak.stock_news_em(symbol=ak_symbol)`。
 
-    if market == Market.CN:
-        df = akshare_retry(lambda: ak.stock_news_em(symbol=ak_symbol))
-    elif market == Market.HK:
-        # akshare's HK stock-specific news endpoint exists but is unreliable;
-        # fall back to global Caixin headlines tagged with the ticker.
-        try:
-            df = akshare_retry(lambda: ak.stock_hk_news_em(symbol=ak_symbol))
-        except (AkshareEmptyDataError, AttributeError, Exception) as e:
-            logger.warning("HK ticker-specific news failed for %s, using main: %s", ticker, e)
-            df = akshare_retry(lambda: ak.stock_news_main_cx())
-    else:
+    akshare 1.18.55 无 `stock_hk_news_em`；实测 `stock_news_em` 对港股 5 位代码（如 00700）
+    返回与 A 股同列名的中文个股新闻。
+    """
+    market = detect_market(ticker)
+    if market not in (Market.CN, Market.HK):
         raise AkshareEmptyDataError(f"akshare doesn't serve market {market}")
 
-    if df.empty:
+    ak_symbol = to_vendor_symbol(ticker, "akshare")
+
+    try:
+        df = akshare_retry(lambda: ak.stock_news_em(symbol=ak_symbol))
+    except AkshareEmptyDataError:
         return f"No news found for {ticker}"
 
-    # akshare em columns (CN A-share): 关键词 / 新闻标题 / 新闻内容 / 发布时间 / 文章来源 / 新闻链接
-    # akshare em columns (HK):         tag / summary / pub_time / url        (varies by version)
-    title_col = next((c for c in df.columns if c in ("新闻标题", "title", "summary")), None)
-    content_col = next((c for c in df.columns if c in ("新闻内容", "content", "summary")), None)
-    time_col = next((c for c in df.columns if c in ("发布时间", "pub_time", "datetime")), None)
-    source_col = next((c for c in df.columns if c in ("文章来源", "source", "tag")), None)
-    url_col = next((c for c in df.columns if c in ("新闻链接", "url", "link")), None)
+    # Eastmoney columns: 关键词 / 新闻标题 / 新闻内容 / 发布时间 / 文章来源 / 新闻链接
+    title_col = "新闻标题" if "新闻标题" in df.columns else None
+    content_col = "新闻内容" if "新闻内容" in df.columns else None
+    time_col = "发布时间" if "发布时间" in df.columns else None
+    source_col = "文章来源" if "文章来源" in df.columns else None
+    url_col = "新闻链接" if "新闻链接" in df.columns else None
 
     if not title_col or not time_col:
         return f"News data for {ticker} returned in unexpected format; columns: {list(df.columns)}"
@@ -1494,7 +1490,7 @@ def get_news(
         title = str(row[title_col]).strip()
         source = str(row[source_col]).strip() if source_col else "Unknown"
         item = f"### {title} (source: {source}, {pub.strftime('%Y-%m-%d %H:%M')})\n"
-        if content_col and content_col != title_col:
+        if content_col:
             content = str(row[content_col]).strip()
             if content and content != "nan":
                 item += content + "\n"
@@ -1514,9 +1510,9 @@ def get_global_news(
     look_back_days: Annotated[int, "Days to look back"] = 7,
     limit: Annotated[int, "Max articles"] = 10,
 ) -> str:
-    df = akshare_retry(lambda: ak.stock_news_main_cx())
-
-    if df.empty:
+    try:
+        df = akshare_retry(lambda: ak.stock_news_main_cx())
+    except AkshareEmptyDataError:
         return f"No global news found for {curr_date}"
 
     # Caixin-Express columns: tag / summary / interval_time / pub_time / url
