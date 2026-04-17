@@ -8,7 +8,9 @@ from tradingagents.llm_clients.model_catalog import get_model_options
 
 console = Console()
 
-TICKER_INPUT_EXAMPLES = "Examples: SPY, CNC.TO, 7203.T, 0700.HK"
+TICKER_INPUT_EXAMPLES = (
+    "Examples: SPY (US), 0700.HK / 700 (HK), 600519 / 600519.SH (A-share)"
+)
 
 ANALYST_ORDER = [
     ("Market Analyst", AnalystType.MARKET),
@@ -18,29 +20,58 @@ ANALYST_ORDER = [
 ]
 
 
-def get_ticker() -> str:
-    """Prompt the user to enter a ticker symbol."""
-    ticker = questionary.text(
-        f"Enter the exact ticker symbol to analyze ({TICKER_INPUT_EXAMPLES}):",
-        validate=lambda x: len(x.strip()) > 0 or "Please enter a valid ticker symbol.",
-        style=questionary.Style(
-            [
-                ("text", "fg:green"),
-                ("highlighted", "noinherit"),
-            ]
-        ),
-    ).ask()
-
-    if not ticker:
-        console.print("\n[red]No ticker symbol provided. Exiting...[/red]")
-        exit(1)
-
-    return normalize_ticker_symbol(ticker)
-
-
 def normalize_ticker_symbol(ticker: str) -> str:
-    """Normalize ticker input while preserving exchange suffixes."""
-    return ticker.strip().upper()
+    """Normalize ticker input: detect market and return canonical form.
+
+    - A-share 6-digit -> ``<code>.SH`` / ``<code>.SZ``
+    - HK 1-5 digit (non-6-digit numeric) -> ``<5-digit-padded>.HK``
+    - US / other alpha tickers and tickers with letter suffix -> upper-cased
+    Raises ``ValueError`` for inputs that look like A-share but have an
+    invalid leading digit (e.g. ``500000``).
+    """
+    from tradingagents.dataflows.markets import normalize_ticker
+    return normalize_ticker(ticker)
+
+
+def get_ticker() -> str:
+    """Prompt the user for a ticker, detect the market, and confirm before returning."""
+    from tradingagents.dataflows.markets import detect_market, resolve_company_name
+
+    while True:
+        raw = questionary.text(
+            f"Enter the ticker symbol to analyze ({TICKER_INPUT_EXAMPLES}):",
+            validate=lambda x: len(x.strip()) > 0 or "Please enter a valid ticker symbol.",
+            style=questionary.Style(
+                [
+                    ("text", "fg:green"),
+                    ("highlighted", "noinherit"),
+                ]
+            ),
+        ).ask()
+
+        if not raw:
+            console.print("\n[red]No ticker symbol provided. Exiting...[/red]")
+            exit(1)
+
+        try:
+            normalized = normalize_ticker_symbol(raw)
+            market = detect_market(normalized)
+        except ValueError as e:
+            console.print(f"[red]Invalid ticker '{raw}': {e}. Try again.[/red]")
+            continue
+
+        try:
+            name = resolve_company_name(normalized)
+        except Exception:
+            name = None
+        name_part = f" · {name}" if name else ""
+
+        confirmed = questionary.confirm(
+            f"Detected as: {market.value} · {normalized}{name_part}. Proceed?",
+            default=True,
+        ).ask()
+        if confirmed:
+            return normalized
 
 
 def get_analysis_date() -> str:
