@@ -948,7 +948,6 @@ git commit -m "feat(akshare): add OHLCV and indicator window for HK/A-share"
 **Files:**
 - Create: `tradingagents/dataflows/akshare/fundamentals.py`
 - Create: `tests/fixtures/akshare/stock_individual_info_em_600519.csv`
-- Create: `tests/fixtures/akshare/stock_a_indicator_lg_600519.csv`
 - Create: `tests/fixtures/akshare/stock_balance_sheet_em_600519.csv`
 - Create: `tests/fixtures/akshare/stock_hk_security_profile_00700.csv`
 - Create: `tests/fixtures/akshare/stock_financial_hk_report_00700_balance.csv`
@@ -969,13 +968,6 @@ item,value
 市净率,9.8
 所属板块,沪深主板
 最新,1738.00
-```
-
-`tests/fixtures/akshare/stock_a_indicator_lg_600519.csv`:
-
-```csv
-trade_date,pe,pe_ttm,pb,ps,ps_ttm,dv_ratio,dv_ttm,total_mv
-2026-04-14,28.50,28.50,9.80,16.20,16.20,1.45,1.45,2125000000000
 ```
 
 `tests/fixtures/akshare/stock_balance_sheet_em_600519.csv`:
@@ -1027,9 +1019,7 @@ FIXTURES = Path(__file__).parent.parent / "fixtures" / "akshare"
 class TestGetFundamentalsAShare:
     def test_returns_text_with_currency_label(self, monkeypatch):
         info_df = pd.read_csv(FIXTURES / "stock_individual_info_em_600519.csv")
-        ind_df = pd.read_csv(FIXTURES / "stock_a_indicator_lg_600519.csv")
         monkeypatch.setattr("akshare.stock_individual_info_em", lambda symbol: info_df.copy())
-        monkeypatch.setattr("akshare.stock_a_indicator_lg", lambda symbol: ind_df.copy())
 
         result = ak_fund.get_fundamentals("600519.SH", "2026-04-15")
 
@@ -1041,14 +1031,12 @@ class TestGetFundamentalsAShare:
     def test_calls_with_raw_6digit(self, monkeypatch):
         captured = {}
         info_df = pd.read_csv(FIXTURES / "stock_individual_info_em_600519.csv")
-        ind_df = pd.read_csv(FIXTURES / "stock_a_indicator_lg_600519.csv")
 
         def fake_info(symbol):
             captured["symbol"] = symbol
             return info_df.copy()
 
         monkeypatch.setattr("akshare.stock_individual_info_em", fake_info)
-        monkeypatch.setattr("akshare.stock_a_indicator_lg", lambda s: ind_df.copy())
 
         ak_fund.get_fundamentals("600519.SH", "2026-04-15")
         assert captured["symbol"] == "600519"
@@ -1126,8 +1114,6 @@ Create `tradingagents/dataflows/akshare/fundamentals.py`:
 """akshare-backed fundamentals for HK & A-share markets."""
 from __future__ import annotations
 
-import logging
-from datetime import datetime
 from typing import Annotated
 
 import akshare as ak
@@ -1143,8 +1129,6 @@ from tradingagents.dataflows.markets import (
     detect_market,
     to_vendor_symbol,
 )
-
-logger = logging.getLogger(__name__)
 
 
 def _filter_by_report_date(df: pd.DataFrame, curr_date: str) -> pd.DataFrame:
@@ -1175,13 +1159,7 @@ def get_fundamentals(
 
     if market == Market.CN:
         info_df = akshare_retry(lambda: ak.stock_individual_info_em(symbol=ak_symbol))
-        try:
-            ind_df = akshare_retry(lambda: ak.stock_a_indicator_lg(symbol=ak_symbol))
-            ind_text = "\n## Latest valuation indicators (lixinger):\n" + ind_df.tail(1).to_string(index=False)
-        except (AkshareEmptyDataError, Exception) as e:
-            logger.warning("Failed to fetch A-share valuation indicators for %s: %s", ticker, e)
-            ind_text = ""
-        body = info_df.to_string(index=False) + ind_text
+        body = info_df.to_string(index=False)
 
     elif market == Market.HK:
         profile_df = akshare_retry(lambda: ak.stock_hk_security_profile_em(symbol=ak_symbol))

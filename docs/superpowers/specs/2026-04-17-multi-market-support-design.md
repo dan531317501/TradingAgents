@@ -297,7 +297,7 @@ def _adapt_args_for_vendor(method: str, vendor: str, args: tuple) -> tuple:
 |---|---|---|
 | `get_stock_data(symbol, start, end)` | `ak.stock_zh_a_hist(symbol, period="daily", start_date, end_date, adjust="qfq")` | `ak.stock_hk_hist(symbol, period="daily", start_date, end_date, adjust="qfq")` |
 | `get_indicators(symbol, indicator, curr_date, look_back_days)` | 复用 `stockstats`，OHLCV 由 `stock_zh_a_hist` 取 | 同左，OHLCV 由 `stock_hk_hist` 取 |
-| `get_fundamentals(ticker, curr_date)` | `ak.stock_individual_info_em(symbol)` + `ak.stock_a_indicator_lg(symbol)` | `ak.stock_hk_security_profile_em(symbol)` + `ak.stock_hk_indicator_eniu(symbol, "all")` |
+| `get_fundamentals(ticker, curr_date)` | `ak.stock_individual_info_em(symbol)` (PE/PB already included) | `ak.stock_hk_security_profile_em(symbol)` |
 | `get_balance_sheet(ticker, freq, curr_date)` | `ak.stock_balance_sheet_by_report_em(symbol)` | `ak.stock_financial_hk_report_em(stock=symbol, symbol="资产负债表", indicator=freq_zh)` |
 | `get_cashflow(ticker, freq, curr_date)` | `ak.stock_cash_flow_sheet_by_report_em(symbol)` | `ak.stock_financial_hk_report_em(stock=symbol, symbol="现金流量表", indicator=freq_zh)` |
 | `get_income_statement(ticker, freq, curr_date)` | `ak.stock_profit_sheet_by_report_em(symbol)` | `ak.stock_financial_hk_report_em(stock=symbol, symbol="利润表", indicator=freq_zh)` |

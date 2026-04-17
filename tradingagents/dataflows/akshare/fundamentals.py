@@ -1,7 +1,6 @@
 """akshare-backed fundamentals for HK & A-share markets."""
 from __future__ import annotations
 
-import logging
 from typing import Annotated
 
 import akshare as ak
@@ -17,8 +16,6 @@ from tradingagents.dataflows.markets import (
     detect_market,
     to_vendor_symbol,
 )
-
-logger = logging.getLogger(__name__)
 
 
 def _filter_by_report_date(df: pd.DataFrame, curr_date: str) -> pd.DataFrame:
@@ -49,13 +46,7 @@ def get_fundamentals(
 
     if market == Market.CN:
         info_df = akshare_retry(lambda: ak.stock_individual_info_em(symbol=ak_symbol))
-        try:
-            ind_df = akshare_retry(lambda: ak.stock_a_indicator_lg(symbol=ak_symbol))
-            ind_text = "\n## Latest valuation indicators (lixinger):\n" + ind_df.tail(1).to_string(index=False)
-        except (AkshareEmptyDataError, Exception) as e:
-            logger.warning("Failed to fetch A-share valuation indicators for %s: %s", ticker, e)
-            ind_text = ""
-        body = info_df.to_string(index=False) + ind_text
+        body = info_df.to_string(index=False)
 
     elif market == Market.HK:
         profile_df = akshare_retry(lambda: ak.stock_hk_security_profile_em(symbol=ak_symbol))

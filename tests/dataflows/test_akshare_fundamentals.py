@@ -1,5 +1,4 @@
 from pathlib import Path
-import akshare
 import pandas as pd
 
 from tradingagents.dataflows.akshare import fundamentals as ak_fund
@@ -10,14 +9,7 @@ FIXTURES = Path(__file__).parent.parent / "fixtures" / "akshare"
 class TestGetFundamentalsAShare:
     def test_returns_text_with_currency_label(self, monkeypatch):
         info_df = pd.read_csv(FIXTURES / "stock_individual_info_em_600519.csv")
-        ind_df = pd.read_csv(FIXTURES / "stock_a_indicator_lg_600519.csv")
         monkeypatch.setattr("akshare.stock_individual_info_em", lambda symbol: info_df.copy())
-        monkeypatch.setattr(
-            akshare,
-            "stock_a_indicator_lg",
-            lambda symbol: ind_df.copy(),
-            raising=False,
-        )
 
         result = ak_fund.get_fundamentals("600519.SH", "2026-04-15")
 
@@ -29,19 +21,12 @@ class TestGetFundamentalsAShare:
     def test_calls_with_raw_6digit(self, monkeypatch):
         captured = {}
         info_df = pd.read_csv(FIXTURES / "stock_individual_info_em_600519.csv")
-        ind_df = pd.read_csv(FIXTURES / "stock_a_indicator_lg_600519.csv")
 
         def fake_info(symbol):
             captured["symbol"] = symbol
             return info_df.copy()
 
         monkeypatch.setattr("akshare.stock_individual_info_em", fake_info)
-        monkeypatch.setattr(
-            akshare,
-            "stock_a_indicator_lg",
-            lambda s: ind_df.copy(),
-            raising=False,
-        )
 
         ak_fund.get_fundamentals("600519.SH", "2026-04-15")
         assert captured["symbol"] == "600519"
