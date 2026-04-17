@@ -151,25 +151,28 @@ def to_vendor_symbol(ticker: str, vendor: str) -> str:
         return ticker  # US only
 
 
-# ---- Company name resolution (stub, full implementation in Task 3) ----
-
-# In-process cache used by CLI / when SQLite layer unavailable.
-_NAME_CACHE_MEM: dict[str, str] = {}
+# ---- Company name resolution ----
+# Real implementation lives in company_names.py (SQLite + akshare lazy refresh
+# + 7-day TTL). Indirected here to avoid an import cycle: company_names.py
+# imports from this module.
 
 
 def resolve_company_name(ticker: str) -> Optional[str]:
     """Resolve ticker → company display name (best-effort, may return None).
 
-    Returns None for unknown or invalid tickers. Phase 1: in-memory cache only.
-    Phase 3 wires this to SQLite via server.db, with akshare lookup as fallback.
+    See ``tradingagents.dataflows.company_names.resolve_company_name`` for
+    cache + refresh behavior. Returns None for invalid/US tickers and on
+    network/storage failures.
     """
-    try:
-        canonical = normalize_ticker(ticker)
-    except ValueError:
-        return None
-    return _NAME_CACHE_MEM.get(canonical)
+    from tradingagents.dataflows.company_names import resolve_company_name as _impl
+    return _impl(ticker)
 
 
 def _set_name_cache(ticker: str, name: str) -> None:
-    """Test/seeding helper. Public API stays `resolve_company_name`."""
-    _NAME_CACHE_MEM[normalize_ticker(ticker)] = name
+    """Test/seeding helper retained for legacy tests in tests/agents.
+
+    Writes directly into the in-process cache of company_names; will be
+    overwritten on the next refresh trigger.
+    """
+    from tradingagents.dataflows.company_names import _mem_cache
+    _mem_cache[normalize_ticker(ticker)] = name
