@@ -63,8 +63,6 @@ TOOLS_CATEGORIES = {
     },
 }
 
-VENDOR_LIST = ["yfinance", "alpha_vantage", "akshare"]
-
 VENDOR_METHODS = {
     "get_stock_data": {
         "alpha_vantage": get_alpha_vantage_stock,
