@@ -53,7 +53,7 @@ async def create_analysis(body: AnalysisCreate, session: AsyncSession = Depends(
             config_snapshot[field] = val
 
     analysis = await repo.create(
-        ticker=body.ticker.upper(),
+        ticker=body.ticker,
         analysis_date=body.analysis_date,
         config_snapshot=config_snapshot,
     )

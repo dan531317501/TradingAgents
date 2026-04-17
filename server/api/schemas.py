@@ -1,13 +1,13 @@
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 # --- Analysis ---
 
 class AnalysisCreate(BaseModel):
-    ticker: str = Field(..., min_length=1, max_length=10)
+    ticker: str = Field(..., min_length=1, max_length=20)
     analysis_date: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
     analysts: list[str] = Field(default=["market", "social", "news", "fundamentals"])
     research_depth: int = Field(default=1, ge=1, le=5)
@@ -16,6 +16,16 @@ class AnalysisCreate(BaseModel):
     quick_think_llm: Optional[str] = None
     backend_url: Optional[str] = None
     output_language: Optional[str] = None
+
+    @field_validator("ticker")
+    @classmethod
+    def _normalize_ticker(cls, v: str) -> str:
+        from tradingagents.dataflows.markets import normalize_ticker
+
+        try:
+            return normalize_ticker(v)
+        except ValueError as e:
+            raise ValueError(f"Invalid ticker: {e}")
 
 
 class AnalysisResponse(BaseModel):
