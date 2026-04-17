@@ -88,3 +88,16 @@ export interface ModelInfo {
   name: string;
   description?: string;
 }
+
+export type MarketCode = "US" | "HK" | "CN";
+
+export interface MarketDetectResponse {
+  market: MarketCode;
+  ticker: string;
+  company_name: string | null;
+}
+
+export interface MarketPopularItem {
+  ticker: string;
+  name: string;
+}
