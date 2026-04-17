@@ -11,7 +11,6 @@ without dedicated optimization in this iteration).
 """
 from __future__ import annotations
 
-import re
 from enum import Enum
 from typing import Optional
 
@@ -36,7 +35,6 @@ class UnsupportedMarketError(Exception):
 #   688/689         → Shanghai STAR market (.SH)
 #   0xx, 200, 300   → Shenzhen (.SZ)   (main board, B-share, ChiNext)
 _CN_SH_PREFIXES = ("6", "9")
-_CN_SZ_PREFIXES = ("0", "2", "3")
 _VALID_CN_FIRST_CHARS = set("0236" + "9")  # {0,2,3,6,9}
 
 
@@ -136,7 +134,6 @@ def to_vendor_symbol(ticker: str, vendor: str) -> str:
             return ticker[:-3]   # strip .HK, keep zero-padded 5-digit
         if market == Market.CN:
             return ticker[:-3]   # strip .SH/.SZ, keep 6-digit
-        return ticker  # US not in supported set, but defensive
 
     if vendor == "yfinance":
         if market == Market.HK:
@@ -153,9 +150,6 @@ def to_vendor_symbol(ticker: str, vendor: str) -> str:
     if vendor == "alpha_vantage":
         return ticker  # US only
 
-    # Unknown vendor: pass through
-    return ticker
-
 
 # ---- Company name resolution (stub, full implementation in Task 3) ----
 
@@ -166,10 +160,14 @@ _NAME_CACHE_MEM: dict[str, str] = {}
 def resolve_company_name(ticker: str) -> Optional[str]:
     """Resolve ticker → company display name (best-effort, may return None).
 
-    Phase 1: stub returns from in-memory cache only. Phase 3 wires this to
-    SQLite via server.db when available, with akshare lookup as fallback.
+    Returns None for unknown or invalid tickers. Phase 1: in-memory cache only.
+    Phase 3 wires this to SQLite via server.db, with akshare lookup as fallback.
     """
-    return _NAME_CACHE_MEM.get(normalize_ticker(ticker))
+    try:
+        canonical = normalize_ticker(ticker)
+    except ValueError:
+        return None
+    return _NAME_CACHE_MEM.get(canonical)
 
 
 def _set_name_cache(ticker: str, name: str) -> None:

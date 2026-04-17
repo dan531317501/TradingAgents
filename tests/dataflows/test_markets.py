@@ -3,8 +3,10 @@ import pytest
 from tradingagents.dataflows.markets import (
     Market,
     UnsupportedMarketError,
+    _set_name_cache,
     detect_market,
     normalize_ticker,
+    resolve_company_name,
     to_vendor_symbol,
 )
 
@@ -75,6 +77,28 @@ class TestNormalizeTicker:
     def test_invalid_raises(self):
         with pytest.raises(ValueError):
             normalize_ticker("")
+
+    @pytest.mark.parametrize("raw", [
+        "500000",   # first digit 5 not in {0,2,3,6,9}
+        "100000",   # first digit 1 not allowed
+    ])
+    def test_invalid_6digit_raises(self, raw):
+        with pytest.raises(ValueError):
+            normalize_ticker(raw)
+
+
+class TestResolveCompanyName:
+    def test_unknown_returns_none(self):
+        assert resolve_company_name("AAPL") is None  # not seeded
+
+    def test_invalid_returns_none(self):
+        assert resolve_company_name("") is None
+        assert resolve_company_name("500000") is None
+
+    def test_seeded_lookup(self):
+        _set_name_cache("600519", "贵州茅台")
+        assert resolve_company_name("600519") == "贵州茅台"
+        assert resolve_company_name("600519.SH") == "贵州茅台"  # canonicalization
 
 
 class TestToVendorSymbol:
