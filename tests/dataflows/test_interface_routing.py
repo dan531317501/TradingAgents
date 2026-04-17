@@ -100,6 +100,64 @@ class TestMarketVendorRouting:
         assert yfinance_calls == ["0700.HK"]              # fallback succeeded
         assert result == "yfinance data"
 
+    def test_falls_back_on_generic_exception(self, monkeypatch):
+        """Production resilience: a vendor raising an unexpected error should
+        not abort the chain; the next vendor must still be tried.
+        """
+        akshare_calls = []
+        yfinance_calls = []
+
+        def crashing_akshare(symbol, start, end):
+            akshare_calls.append(symbol)
+            raise RuntimeError("upstream HTTP 500")
+
+        def working_yfinance(symbol, start, end):
+            yfinance_calls.append(symbol)
+            return "yfinance recovered"
+
+        monkeypatch.setattr(
+            "tradingagents.dataflows.interface.VENDOR_METHODS",
+            {"get_stock_data": {"akshare": crashing_akshare, "yfinance": working_yfinance}},
+        )
+        monkeypatch.setattr(
+            "tradingagents.dataflows.interface.get_config",
+            lambda: {
+                "data_vendors": {"core_stock_apis": "yfinance"},
+                "market_vendors": {
+                    "HK": {"core_stock_apis": "akshare,yfinance"},
+                    "CN": {}, "US": {},
+                },
+            },
+        )
+
+        result = route_to_vendor("get_stock_data", "00700.HK", "2026-04-10", "2026-04-14")
+
+        assert akshare_calls == ["00700"]
+        assert yfinance_calls == ["0700.HK"]
+        assert result == "yfinance recovered"
+
+    def test_raises_when_all_vendors_fail_with_generic_exceptions(self, monkeypatch):
+        def crashing(symbol, start, end):
+            raise RuntimeError("network down")
+
+        monkeypatch.setattr(
+            "tradingagents.dataflows.interface.VENDOR_METHODS",
+            {"get_stock_data": {"akshare": crashing, "yfinance": crashing}},
+        )
+        monkeypatch.setattr(
+            "tradingagents.dataflows.interface.get_config",
+            lambda: {
+                "data_vendors": {"core_stock_apis": "yfinance"},
+                "market_vendors": {
+                    "HK": {"core_stock_apis": "akshare,yfinance"},
+                    "CN": {}, "US": {},
+                },
+            },
+        )
+
+        with pytest.raises(RuntimeError, match="All vendors exhausted"):
+            route_to_vendor("get_stock_data", "00700.HK", "2026-04-10", "2026-04-14")
+
     def test_unsupported_market_for_vendor_skips_to_next(self, monkeypatch):
         # akshare doesn't serve US → should skip to yfinance
         akshare_calls = []

@@ -1,3 +1,4 @@
+import logging
 from typing import Annotated
 
 # Import from vendor-specific modules
@@ -43,6 +44,8 @@ from .markets import (
 )
 
 from .config import get_config
+
+logger = logging.getLogger(__name__)
 
 TOOLS_CATEGORIES = {
     "core_stock_apis": {
@@ -202,13 +205,28 @@ def route_to_vendor(method: str, *args, **kwargs):
             continue  # Vendor cannot serve this market; try next
         try:
             return impl_func(*adapted_args, **kwargs)
-        except (AlphaVantageRateLimitError, AkshareEmptyDataError) as e:
+        except (AlphaVantageRateLimitError, AkshareEmptyDataError, UnsupportedMarketError) as e:
+            # Expected fallback signals (rate-limit, empty result, market mismatch).
             last_exc = e
+            logger.info(
+                "Vendor '%s' returned no data for '%s' on %s, trying next: %s",
+                vendor, method, market.value, e,
+            )
             continue
-        except UnsupportedMarketError as e:
+        except Exception as e:
+            # Unexpected vendor error (network 5xx, parse error, missing API key,
+            # etc.). Log a warning so operators can investigate, then attempt the
+            # next vendor in the chain rather than aborting the entire analysis.
             last_exc = e
+            logger.warning(
+                "Vendor '%s' for '%s' on %s raised %s: %s. Falling back to next vendor.",
+                vendor, method, market.value, type(e).__name__, e,
+            )
             continue
 
     if last_exc:
-        raise RuntimeError(f"All vendors exhausted for '{method}' on market {market.value}: {last_exc}")
+        raise RuntimeError(
+            f"All vendors exhausted for '{method}' on market {market.value}: "
+            f"{type(last_exc).__name__}: {last_exc}"
+        ) from last_exc
     raise RuntimeError(f"No available vendor for '{method}' on market {market.value}")
