@@ -39,6 +39,33 @@ class TestAkshareRetry:
         with pytest.raises(ConnectionError):
             akshare_retry(always_fails, max_retries=2, base_delay=0.01)
 
+    def test_retries_on_requests_exception(self):
+        import requests
+        attempts = {"n": 0}
+
+        def flaky():
+            attempts["n"] += 1
+            if attempts["n"] < 2:
+                raise requests.exceptions.HTTPError("502 Bad Gateway")
+            return pd.DataFrame({"a": [1]})
+
+        result = akshare_retry(flaky, max_retries=3, base_delay=0.01)
+        assert len(result) == 1
+        assert attempts["n"] == 2
+
+    def test_retries_on_requests_read_timeout(self):
+        import requests
+        attempts = {"n": 0}
+
+        def flaky():
+            attempts["n"] += 1
+            if attempts["n"] < 2:
+                raise requests.exceptions.ReadTimeout("slow upstream")
+            return pd.DataFrame({"a": [1]})
+
+        result = akshare_retry(flaky, max_retries=3, base_delay=0.01)
+        assert attempts["n"] == 2
+
 
 class TestFormatCurrencyLabel:
     @pytest.mark.parametrize("market,expected", [

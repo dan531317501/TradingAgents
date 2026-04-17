@@ -46,6 +46,10 @@ def akshare_retry(
             logger.debug("akshare empty result, retrying (%d/%d)", attempt + 1, max_retries)
             time.sleep(base_delay * (2 ** attempt))
         except (ConnectionError, TimeoutError, OSError) as e:
+            # OSError covers requests.exceptions.RequestException (HTTPError,
+            # ConnectionError, ReadTimeout, ChunkedEncodingError, ...) since
+            # requests.RequestException subclasses OSError. Asserted in
+            # tests/dataflows/test_akshare_common.py to prevent regressions.
             last_exc = e
             if attempt >= max_retries:
                 raise
