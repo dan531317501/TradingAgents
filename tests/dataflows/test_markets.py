@@ -127,3 +127,28 @@ class TestToVendorSymbol:
     def test_unsupported_raises(self, ticker, vendor):
         with pytest.raises(UnsupportedMarketError):
             to_vendor_symbol(ticker, vendor)
+
+    @pytest.mark.parametrize("ticker,vendor", [
+        # akshare format inputs must round-trip to themselves; otherwise
+        # ``route_to_vendor`` adapts canonical→vendor once, then the inner
+        # ``get_*`` adapter would slice off the last 3 chars again
+        # (e.g. "603268" → "603", which silently fails inside akshare and
+        # silently falls through to yfinance).
+        ("603268", "akshare"),
+        ("600519", "akshare"),
+        ("000858", "akshare"),
+        ("00700", "akshare"),
+        # yfinance format inputs must also be idempotent.
+        ("0700.HK", "yfinance"),
+        ("600519.SS", "yfinance"),
+        ("000858.SZ", "yfinance"),
+        ("AAPL", "yfinance"),
+        ("AAPL", "alpha_vantage"),
+    ])
+    def test_idempotent_when_already_in_vendor_format(self, ticker, vendor):
+        once = to_vendor_symbol(ticker, vendor)
+        twice = to_vendor_symbol(once, vendor)
+        assert once == twice == ticker, (
+            f"to_vendor_symbol({ticker!r}, {vendor!r}) must be idempotent: "
+            f"got {once!r} after first call, {twice!r} after second."
+        )

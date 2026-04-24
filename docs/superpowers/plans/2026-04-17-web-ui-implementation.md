@@ -113,7 +113,7 @@ _HOME = Path(os.getenv("TRADINGAGENTS_HOME", Path.home() / ".tradingagents"))
 @dataclass
 class ServerConfig:
     host: str = "127.0.0.1"
-    port: int = 8080
+    port: int = 8123
     db_path: str = str(_HOME / "web.db")
     max_concurrent_tasks: int = 3
     task_timeout_seconds: int = 1800  # 30 minutes
@@ -124,7 +124,7 @@ class ServerConfig:
 def get_config() -> ServerConfig:
     return ServerConfig(
         host=os.getenv("TRADINGAGENTS_HOST", "127.0.0.1"),
-        port=int(os.getenv("TRADINGAGENTS_PORT", "8080")),
+        port=int(os.getenv("TRADINGAGENTS_PORT", "8123")),
         db_path=os.getenv("TRADINGAGENTS_DB_PATH", str(_HOME / "web.db")),
         max_concurrent_tasks=int(os.getenv("TRADINGAGENTS_MAX_TASKS", "3")),
         task_timeout_seconds=int(os.getenv("TRADINGAGENTS_TASK_TIMEOUT", "1800")),
@@ -1386,8 +1386,8 @@ PROVIDER_MODELS = {
         {"id": "grok-4-mini", "name": "Grok 4 Mini"},
     ],
     "deepseek": [
-        {"id": "deepseek-chat", "name": "DeepSeek Chat"},
-        {"id": "deepseek-reasoner", "name": "DeepSeek Reasoner"},
+        {"id": "deepseek-v4-flash", "name": "DeepSeek Chat"},
+        {"id": "deepseek-v4-flash", "name": "DeepSeek Reasoner"},
     ],
     "ollama": [
         {"id": "llama3.3", "name": "Llama 3.3"},
@@ -1483,7 +1483,7 @@ Run:
 cd /Users/zhangqi.huang/GolandProjects/TradingAgents
 python -m server.main &
 sleep 3
-curl -s http://localhost:8080/api/v1/health
+curl -s http://localhost:8123/api/v1/health
 kill %1
 ```
 
@@ -1541,11 +1541,11 @@ export default defineConfig({
     port: 5173,
     proxy: {
       "/api": {
-        target: "http://localhost:8080",
+        target: "http://localhost:8123",
         changeOrigin: true,
       },
       "/api/v1/ws": {
-        target: "ws://localhost:8080",
+        target: "ws://localhost:8123",
         ws: true,
       },
     },
@@ -3436,7 +3436,7 @@ git commit -m "feat(web): wire up React Router and clean up entry point"
 cd /Users/zhangqi.huang/GolandProjects/TradingAgents
 python -m server.main &
 sleep 3
-curl -s http://localhost:8080/api/v1/health
+curl -s http://localhost:8123/api/v1/health
 ```
 
 Expected: `{"status":"ok"}`
@@ -3445,13 +3445,13 @@ Expected: `{"status":"ok"}`
 
 ```bash
 # Get settings (should return defaults)
-curl -s http://localhost:8080/api/v1/settings | python -m json.tool
+curl -s http://localhost:8123/api/v1/settings | python -m json.tool
 
 # Get stats (should return zeros)
-curl -s http://localhost:8080/api/v1/analyses/stats | python -m json.tool
+curl -s http://localhost:8123/api/v1/analyses/stats | python -m json.tool
 
 # List analyses (should be empty)
-curl -s http://localhost:8080/api/v1/analyses | python -m json.tool
+curl -s http://localhost:8123/api/v1/analyses | python -m json.tool
 ```
 
 Expected: Valid JSON responses.

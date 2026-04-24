@@ -1,0 +1,116 @@
+<h2>Which design style fits TradingAgents best?</h2>
+<p class="subtitle">Consider the audience: traders and analysts who need clarity and professionalism</p>
+
+<div class="cards">
+  <div class="card" data-choice="dark-terminal" onclick="toggleSelect(this)">
+    <div class="card-image" style="background: #0d1117; padding: 24px; border-radius: 8px 8px 0 0;">
+      <div style="display: flex; gap: 12px; margin-bottom: 16px;">
+        <div style="background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 16px; flex: 1;">
+          <div style="color: #58a6ff; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">NVDA Analysis</div>
+          <div style="color: #f0f6fc; font-size: 24px; font-weight: 700;">BUY</div>
+          <div style="color: #3fb950; font-size: 13px;">▲ 85% Confidence</div>
+        </div>
+        <div style="background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 16px; flex: 1;">
+          <div style="color: #58a6ff; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">Risk Level</div>
+          <div style="color: #f0f6fc; font-size: 24px; font-weight: 700;">Medium</div>
+          <div style="color: #d29922; font-size: 13px;">⚠ Market volatility</div>
+        </div>
+      </div>
+      <div style="background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 12px;">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+          <div style="width: 8px; height: 8px; background: #3fb950; border-radius: 50%; animation: pulse 2s infinite;"></div>
+          <span style="color: #8b949e; font-size: 12px;">Fundamentals Analyst — Running</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+          <div style="width: 8px; height: 8px; background: #3fb950; border-radius: 50%;"></div>
+          <span style="color: #8b949e; font-size: 12px;">Sentiment Analyst — Complete</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <div style="width: 8px; height: 8px; background: #484f58; border-radius: 50%;"></div>
+          <span style="color: #484f58; font-size: 12px;">Technical Analyst — Pending</span>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>A. Dark Terminal</h3>
+      <p>GitHub-inspired dark theme. Professional, data-dense, favored by developers and quant traders. High contrast for long sessions.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="modern-dashboard" onclick="toggleSelect(this)">
+    <div class="card-image" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 24px; border-radius: 8px 8px 0 0;">
+      <div style="display: flex; gap: 12px; margin-bottom: 16px;">
+        <div style="background: rgba(255,255,255,0.15); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; padding: 16px; flex: 1;">
+          <div style="color: rgba(255,255,255,0.7); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">NVDA Analysis</div>
+          <div style="color: #fff; font-size: 24px; font-weight: 700;">BUY</div>
+          <div style="color: #a7f3d0; font-size: 13px;">▲ 85% Confidence</div>
+        </div>
+        <div style="background: rgba(255,255,255,0.15); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.2); border-radius: 12px; padding: 16px; flex: 1;">
+          <div style="color: rgba(255,255,255,0.7); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">Risk Level</div>
+          <div style="color: #fff; font-size: 24px; font-weight: 700;">Medium</div>
+          <div style="color: #fde68a; font-size: 13px;">⚠ Market volatility</div>
+        </div>
+      </div>
+      <div style="background: rgba(255,255,255,0.1); border-radius: 12px; padding: 12px;">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+          <div style="width: 8px; height: 8px; background: #a7f3d0; border-radius: 50%;"></div>
+          <span style="color: rgba(255,255,255,0.8); font-size: 12px;">Fundamentals Analyst — Running</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+          <div style="width: 8px; height: 8px; background: #a7f3d0; border-radius: 50%;"></div>
+          <span style="color: rgba(255,255,255,0.8); font-size: 12px;">Sentiment Analyst — Complete</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <div style="width: 8px; height: 8px; background: rgba(255,255,255,0.3); border-radius: 50%;"></div>
+          <span style="color: rgba(255,255,255,0.4); font-size: 12px;">Technical Analyst — Pending</span>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>B. Modern Gradient</h3>
+      <p>Vibrant gradients with glassmorphism. Eye-catching and trendy, but may reduce readability on data-heavy screens.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="clean-finance" onclick="toggleSelect(this)">
+    <div class="card-image" style="background: #f8fafc; padding: 24px; border-radius: 8px 8px 0 0;">
+      <div style="display: flex; gap: 12px; margin-bottom: 16px;">
+        <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; flex: 1; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
+          <div style="color: #64748b; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">NVDA Analysis</div>
+          <div style="color: #0f172a; font-size: 24px; font-weight: 700;">BUY</div>
+          <div style="color: #16a34a; font-size: 13px;">▲ 85% Confidence</div>
+        </div>
+        <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; flex: 1; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
+          <div style="color: #64748b; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">Risk Level</div>
+          <div style="color: #0f172a; font-size: 24px; font-weight: 700;">Medium</div>
+          <div style="color: #ca8a04; font-size: 13px;">⚠ Market volatility</div>
+        </div>
+      </div>
+      <div style="background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+          <div style="width: 8px; height: 8px; background: #16a34a; border-radius: 50%;"></div>
+          <span style="color: #475569; font-size: 12px;">Fundamentals Analyst — Running</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+          <div style="width: 8px; height: 8px; background: #16a34a; border-radius: 50%;"></div>
+          <span style="color: #475569; font-size: 12px;">Sentiment Analyst — Complete</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <div style="width: 8px; height: 8px; background: #cbd5e1; border-radius: 50%;"></div>
+          <span style="color: #94a3b8; font-size: 12px;">Technical Analyst — Pending</span>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>C. Clean Finance</h3>
+      <p>Bloomberg/TradingView-inspired clean light theme. White cards, subtle shadows, professional data presentation. Supports dark mode toggle.</p>
+    </div>
+  </div>
+</div>
+
+<style>
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+</style>

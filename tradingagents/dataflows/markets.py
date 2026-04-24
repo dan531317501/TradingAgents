@@ -108,6 +108,39 @@ def normalize_ticker(raw_ticker: Optional[str]) -> str:
     return t
 
 
+# market → ISO 4217 currency code used as the trading unit on that market.
+# Reports / LLM agents consume the ``# Currency: ...`` header so they don't
+# accidentally compare prices in different units (e.g. HKD vs CNY).
+_MARKET_CURRENCY = {
+    Market.CN: "CNY",
+    Market.HK: "HKD",
+    Market.US: "USD",
+}
+
+
+def format_currency_label(market: Market) -> str:
+    """Return the ISO 4217 currency code for a market (CN→CNY, HK→HKD, US→USD).
+
+    Used by every OHLCV vendor wrapper (akshare, yfinance, alpha_vantage)
+    so the output header consistently advertises the price unit.
+    """
+    return _MARKET_CURRENCY[market]
+
+
+def detect_market_safely(raw_ticker: Optional[str], default: Market = Market.US) -> Market:
+    """Like ``detect_market`` but never raises.
+
+    Vendor adapters (yfinance, alpha_vantage) shouldn't blow up the caller
+    just because an unusual ticker can't be classified — the LLM still
+    needs the OHLCV data; the worst case is mislabeling currency for an
+    international ticker, which is acceptable as a default.
+    """
+    try:
+        return detect_market(raw_ticker)
+    except (ValueError, AttributeError):
+        return default
+
+
 # vendor → set of supported markets
 _VENDOR_MARKETS = {
     "akshare": {Market.CN, Market.HK},
@@ -119,9 +152,16 @@ _VENDOR_MARKETS = {
 def to_vendor_symbol(ticker: str, vendor: str) -> str:
     """Convert a canonical internal ticker to the symbol the given vendor expects.
 
+    Idempotent: passing an already-vendor-formatted symbol returns it unchanged.
+    This matters because ``route_to_vendor`` adapts the canonical ticker once
+    and the inner vendor wrapper (e.g. ``akshare.get_stock_data``) calls this
+    again — the second call must be a no-op rather than a destructive slice
+    (e.g. "603268" → "603", which used to fall through to yfinance silently).
+
     Raises UnsupportedMarketError if the vendor doesn't serve the market.
     """
-    market = detect_market(ticker)
+    t = ticker.strip().upper()
+    market = detect_market(t)
     supported = _VENDOR_MARKETS.get(vendor, set())
     if market not in supported:
         raise UnsupportedMarketError(
@@ -131,24 +171,37 @@ def to_vendor_symbol(ticker: str, vendor: str) -> str:
     if vendor == "akshare":
         # akshare uses raw digits (no suffix)
         if market == Market.HK:
-            return ticker[:-3]   # strip .HK, keep zero-padded 5-digit
+            if t.endswith(".HK"):
+                return t[:-3]   # strip .HK, keep zero-padded 5-digit
+            return t            # already raw 1-5 digit
         if market == Market.CN:
-            return ticker[:-3]   # strip .SH/.SZ, keep 6-digit
+            if t.endswith((".SH", ".SZ", ".SS")):
+                return t[:-3]   # strip suffix, keep 6-digit
+            return t            # already raw 6-digit
 
     if vendor == "yfinance":
         if market == Market.HK:
             # yfinance accepts both 0700.HK and 00700.HK; normalize to 4-digit form for cleanliness
-            digits = ticker[:-3].lstrip("0") or "0"
+            digits = (t[:-3] if t.endswith(".HK") else t).lstrip("0") or "0"
             digits = digits.zfill(4)
             return f"{digits}.HK"
         if market == Market.CN:
-            # yfinance uses .SS for Shanghai, .SZ for Shenzhen
-            base = ticker[:-3]
-            return f"{base}.SS" if ticker.endswith(".SH") else f"{base}.SZ"
-        return ticker  # US: AAPL, 7203.T, etc.
+            # yfinance uses .SS for Shanghai, .SZ for Shenzhen.
+            # Already-yfinance inputs (.SS / .SZ) round-trip unchanged;
+            # canonical .SH gets remapped to .SS.
+            if t.endswith((".SS", ".SZ")):
+                return t
+            if t.endswith(".SH"):
+                return t[:-3] + ".SS"
+            # Bare 6-digit canonical is rare here but treat the same as
+            # ``normalize_ticker`` would: shanghai prefixes (6/9) → .SS,
+            # everything else → .SZ.
+            suffix = ".SS" if t[0] in _CN_SH_PREFIXES else ".SZ"
+            return f"{t}{suffix}"
+        return t  # US: AAPL, 7203.T, etc.
 
     if vendor == "alpha_vantage":
-        return ticker  # US only
+        return t  # US only
 
 
 # ---- Company name resolution ----

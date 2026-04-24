@@ -24,8 +24,8 @@ PROVIDER_MODELS = {
         {"id": "grok-4-mini", "name": "Grok 4 Mini"},
     ],
     "deepseek": [
-        {"id": "deepseek-chat", "name": "DeepSeek Chat"},
-        {"id": "deepseek-reasoner", "name": "DeepSeek Reasoner"},
+        {"id": "deepseek-v4-flash", "name": "DeepSeek Chat"},
+        {"id": "deepseek-v4-flash", "name": "DeepSeek Reasoner"},
     ],
     "ollama": [
         {"id": "llama3.3", "name": "Llama 3.3"},

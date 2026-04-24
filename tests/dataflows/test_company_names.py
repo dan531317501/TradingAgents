@@ -143,3 +143,22 @@ class TestResolveCompanyName:
         # Default refresh_log age (just now) - within 7d TTL
         cn_mod.resolve_company_name("000858.SZ")
         assert calls["n"] == 1  # still no refresh
+
+    def test_returns_none_when_akshare_not_installed(self, monkeypatch):
+        """If akshare is not importable, resolution must return None silently
+        (never raise ImportError into the caller). Guards against breaking
+        the /api/v1/markets/detect endpoint and the CLI ticker prompt when
+        the host environment lacks akshare.
+        """
+        import sys
+        # Setting sys.modules[name] = None makes a subsequent `import name`
+        # raise ImportError per Python's documented import-system behavior.
+        monkeypatch.setitem(sys.modules, "akshare", None)
+        # Make sure we hit the refresh path (not a stale mem-cache hit).
+        cn_mod._reset_state_for_tests()
+
+        result = cn_mod.resolve_company_name("600519.SH")
+        assert result is None
+
+        result_hk = cn_mod.resolve_company_name("00700.HK")
+        assert result_hk is None

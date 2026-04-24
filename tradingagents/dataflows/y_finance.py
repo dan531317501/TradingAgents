@@ -4,6 +4,7 @@ from dateutil.relativedelta import relativedelta
 import pandas as pd
 import yfinance as yf
 import os
+from .markets import detect_market_safely, format_currency_label
 from .stockstats_utils import StockstatsUtils, _clean_dataframe, yf_retry, load_ohlcv, filter_financials_by_date
 
 def get_YFin_data_online(
@@ -40,10 +41,17 @@ def get_YFin_data_online(
     # Convert DataFrame to CSV string
     csv_string = data.to_csv()
 
-    # Add header information
-    header = f"# Stock data for {symbol.upper()} from {start_date} to {end_date}\n"
-    header += f"# Total records: {len(data)}\n"
-    header += f"# Data retrieved on: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n\n"
+    # Detect market so we can label the unit. yfinance covers multiple
+    # markets via suffixes (.HK, .SS, .SZ, .T, ...) and the LLM agent must
+    # not confuse 504.50 HKD with 504.50 USD when comparing across reports.
+    market = detect_market_safely(symbol)
+    header = (
+        f"# Stock data for {symbol.upper()} from {start_date} to {end_date}\n"
+        f"# Market: {market.value}\n"
+        f"# Currency: {format_currency_label(market)}\n"
+        f"# Total records: {len(data)}\n"
+        f"# Data retrieved on: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n\n"
+    )
 
     return header + csv_string
 

@@ -1,5 +1,6 @@
 from datetime import datetime
 from .alpha_vantage_common import _make_api_request, _filter_csv_by_date_range
+from .markets import detect_market_safely, format_currency_label
 
 def get_stock(
     symbol: str,
@@ -16,7 +17,10 @@ def get_stock(
         end_date: End date in yyyy-mm-dd format
 
     Returns:
-        CSV string containing the daily adjusted time series data filtered to the date range.
+        CSV string with a ``# Market`` / ``# Currency`` header so downstream
+        agents know the unit (Alpha Vantage is US-only so this is always
+        USD, but emitting the header keeps every vendor's output schema
+        consistent and self-describing).
     """
     # Parse dates to determine the range
     start_dt = datetime.strptime(start_date, "%Y-%m-%d")
@@ -34,5 +38,13 @@ def get_stock(
     }
 
     response = _make_api_request("TIME_SERIES_DAILY_ADJUSTED", params)
+    csv = _filter_csv_by_date_range(response, start_date, end_date)
 
-    return _filter_csv_by_date_range(response, start_date, end_date)
+    market = detect_market_safely(symbol)
+    header = (
+        f"# Stock data for {symbol.upper()} from {start_date} to {end_date}\n"
+        f"# Market: {market.value}\n"
+        f"# Currency: {format_currency_label(market)}\n"
+        f"# Data retrieved on: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n\n"
+    )
+    return header + csv

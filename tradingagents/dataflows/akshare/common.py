@@ -7,7 +7,7 @@ from typing import Callable, TypeVar
 
 import pandas as pd
 
-from tradingagents.dataflows.markets import Market
+from tradingagents.dataflows.markets import Market, format_currency_label as _shared_currency_label
 
 logger = logging.getLogger(__name__)
 
@@ -63,12 +63,12 @@ def akshare_retry(
 
 
 def format_currency_label(market: Market) -> str:
-    """Return the standard 3-letter currency code for a market."""
-    return {
-        Market.CN: "CNY",
-        Market.HK: "HKD",
-        Market.US: "USD",
-    }[market]
+    """Return the standard 3-letter currency code for a market.
+
+    Thin re-export of ``markets.format_currency_label`` so existing akshare
+    callers keep working; new code should import from ``markets`` directly.
+    """
+    return _shared_currency_label(market)
 
 
 def format_data_header(ticker: str, data_kind: str, market: Market, freq: str | None = None) -> str:

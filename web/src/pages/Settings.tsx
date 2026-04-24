@@ -5,7 +5,20 @@ import { Eye, EyeOff, Save, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Settings as SettingsData } from "@/types";
 
-const PROVIDERS = ["openai", "google", "anthropic", "xai", "deepseek", "dashscope", "zhipu", "openrouter", "ollama"];
+const PROVIDERS = [
+  { id: "openai", label: "OpenAI" },
+  { id: "anthropic", label: "Anthropic" },
+  { id: "google", label: "Google" },
+  { id: "xai", label: "xAI (Grok)" },
+  { id: "deepseek", label: "DeepSeek" },
+  { id: "qwen", label: "Qwen (DashScope)" },
+  { id: "glm", label: "GLM (Zhipu)" },
+  { id: "openrouter", label: "OpenRouter" },
+  { id: "ollama", label: "Ollama (Local)" },
+];
+
+const CUSTOM_URL_PROVIDERS = new Set(["openai", "ollama", "openrouter"]);
+
 const API_KEY_NAMES = [
   "OPENAI_API_KEY", "GOOGLE_API_KEY", "ANTHROPIC_API_KEY",
   "XAI_API_KEY", "DEEPSEEK_API_KEY", "DASHSCOPE_API_KEY",
@@ -15,7 +28,7 @@ const API_KEY_NAMES = [
 type Section = "llm" | "apikeys" | "general";
 
 export default function Settings() {
-  const { settings, apiKeys, fetchSettings, updateSettings, fetchApiKeys, updateApiKey, deleteApiKey } = useSettingsStore();
+  const { settings, apiKeys, models, fetchSettings, updateSettings, fetchApiKeys, updateApiKey, deleteApiKey, fetchModels } = useSettingsStore();
   const [section, setSection] = useState<Section>("llm");
   const [keyInputs, setKeyInputs] = useState<Record<string, string>>({});
   const [showKey, setShowKey] = useState<Record<string, boolean>>({});
@@ -25,10 +38,24 @@ export default function Settings() {
     void fetchApiKeys();
   }, [fetchSettings, fetchApiKeys]);
 
+  useEffect(() => {
+    if (settings?.llm_provider) {
+      void fetchModels(settings.llm_provider);
+    }
+  }, [settings?.llm_provider, fetchModels]);
+
   if (!settings) return <div className="flex-1 flex items-center justify-center text-[var(--color-text-muted)]">Loading... 加载中...</div>;
 
   const handleSaveSettings = async (patch: Partial<SettingsData>) => {
     await updateSettings(patch);
+  };
+
+  const handleProviderChange = async (provider: string) => {
+    await fetchModels(provider);
+    const { models: newModels } = useSettingsStore.getState();
+    const deepModel = newModels.find((m) => m.id !== "custom")?.id ?? "";
+    const quickModel = newModels.find((m) => m.id !== "custom")?.id ?? "";
+    await updateSettings({ llm_provider: provider, deep_think_llm: deepModel, quick_think_llm: quickModel });
   };
 
   const handleSaveKey = async (name: string) => {
@@ -38,6 +65,8 @@ export default function Settings() {
       setKeyInputs((prev) => ({ ...prev, [name]: "" }));
     }
   };
+
+  const showBackendUrl = CUSTOM_URL_PROVIDERS.has(settings.llm_provider);
 
   const sections: { id: Section; label: string }[] = [
     { id: "llm", label: "LLM Configuration LLM 配置" },
@@ -73,36 +102,51 @@ export default function Settings() {
                   <label className="block text-sm text-[var(--color-text-secondary)] mb-1">Provider 提供商</label>
                   <select
                     value={settings.llm_provider}
-                    onChange={(e) => void handleSaveSettings({ llm_provider: e.target.value })}
+                    onChange={(e) => void handleProviderChange(e.target.value)}
                     className="w-full px-3 py-2 bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-lg text-[var(--color-text-primary)] [color-scheme:dark]"
                   >
-                    {PROVIDERS.map((p) => <option key={p} value={p}>{p}</option>)}
+                    {PROVIDERS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
                   </select>
                 </div>
                 <div>
                   <label className="block text-sm text-[var(--color-text-secondary)] mb-1">Deep Think Model 深度思考模型</label>
-                  <input
+                  <select
                     value={settings.deep_think_llm}
                     onChange={(e) => void handleSaveSettings({ deep_think_llm: e.target.value })}
-                    className="w-full px-3 py-2 bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-lg text-[var(--color-text-primary)]"
-                  />
+                    className="w-full px-3 py-2 bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-lg text-[var(--color-text-primary)] [color-scheme:dark]"
+                  >
+                    {models.length > 0
+                      ? models.map((m) => <option key={m.id} value={m.id}>{m.name} ({m.id})</option>)
+                      : <option value={settings.deep_think_llm}>{settings.deep_think_llm}</option>
+                    }
+                  </select>
                 </div>
                 <div>
                   <label className="block text-sm text-[var(--color-text-secondary)] mb-1">Quick Think Model 快速思考模型</label>
-                  <input
+                  <select
                     value={settings.quick_think_llm}
                     onChange={(e) => void handleSaveSettings({ quick_think_llm: e.target.value })}
-                    className="w-full px-3 py-2 bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-lg text-[var(--color-text-primary)]"
-                  />
+                    className="w-full px-3 py-2 bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-lg text-[var(--color-text-primary)] [color-scheme:dark]"
+                  >
+                    {models.length > 0
+                      ? models.map((m) => <option key={m.id} value={m.id}>{m.name} ({m.id})</option>)
+                      : <option value={settings.quick_think_llm}>{settings.quick_think_llm}</option>
+                    }
+                  </select>
                 </div>
-                <div>
-                  <label className="block text-sm text-[var(--color-text-secondary)] mb-1">Backend URL 后端地址</label>
-                  <input
-                    value={settings.backend_url}
-                    onChange={(e) => void handleSaveSettings({ backend_url: e.target.value })}
-                    className="w-full px-3 py-2 bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-lg text-[var(--color-text-primary)]"
-                  />
-                </div>
+                {showBackendUrl && (
+                  <div>
+                    <label className="block text-sm text-[var(--color-text-secondary)] mb-1">Backend URL 后端地址</label>
+                    <input
+                      value={settings.backend_url}
+                      onChange={(e) => void handleSaveSettings({ backend_url: e.target.value })}
+                      className="w-full px-3 py-2 bg-[var(--color-bg-secondary)] border border-[var(--color-border)] rounded-lg text-[var(--color-text-primary)]"
+                    />
+                    <p className="text-xs text-[var(--color-text-muted)] mt-1">
+                      Only needed for custom API endpoints 仅自定义 API 端点时需要
+                    </p>
+                  </div>
+                )}
               </div>
             </>
           )}

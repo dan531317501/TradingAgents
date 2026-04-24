@@ -71,7 +71,7 @@ class SettingsResponse(BaseModel):
     deep_think_llm: str = "gpt-5.4"
     quick_think_llm: str = "gpt-5.4-mini"
     backend_url: str = "https://api.openai.com/v1"
-    output_language: str = "English"
+    output_language: str = "Chinese"
     max_debate_rounds: int = 1
     max_risk_discuss_rounds: int = 1
     google_thinking_level: Optional[str] = None

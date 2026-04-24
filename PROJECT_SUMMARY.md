@@ -76,6 +76,7 @@ TradingAgents/
 - `TradingAgentsGraph`: 主要入口类，封装 LangGraph 工作流
 - `propagate(ticker, date)`: 执行一次完整的交易分析流程
 - `graph.stream()`: 流式输出分析过程
+- `llm_clients/openai_client.py`: OpenAI 兼容 provider 统一入口；对 DeepSeek 额外保留响应里的 `reasoning_content`，并在 assistant 工具调用历史消息的后续请求中完整回传，避免 thinking/tool-use 多轮调用时报 `400 missing reasoning_content`
 
 ### server (Web UI 后端)
 - REST API: `/api/v1/analyses` (CRUD), `/api/v1/settings`, `/api/v1/models`
@@ -93,7 +94,10 @@ TradingAgents/
 - 三大市场：美股 / 港股 / A 股（沪深主板/科创板/创业板）
 - ticker 智能识别：用户输入纯数字（`600519`、`0700`）或带后缀代码均可
 - 数据 vendor 按市场自动路由：A 股/港股优先 akshare，美股保持 yfinance
-- Agent 提示词按市场本地化（搜索词、监管语境、交易规则提示）
+- A 股 OHLCV 内部走 sina-first 链路（`stock_zh_a_daily` → `stock_zh_a_hist` 兜底），规避东方财富 qfq 在 *ST/借壳重组股票上的复权计算异常（如 603268.SH 真实 121 元被错算成 19.73 元）
+- `to_vendor_symbol` 已做幂等保护：避免 `route_to_vendor` 与下游 vendor 内部对 ticker 二次切片导致 `"603268"` 被误截成 `"603"` 而静默 fallback 到错误 vendor
+- 所有 OHLCV vendor（akshare / yfinance / alpha_vantage）输出统一附带 `# Market: ...` 与 `# Currency: USD|HKD|CNY` header，Agent 与报告读者可据此明确价格单位，避免跨市场金额混淆
+- Agent 提示词按市场本地化（搜索词、监管语境、交易规则提示，附带各市场 currency: USD/HKD/CNY）
 - A 股/港股交易日历集成，避免 `look_back_days` 计算偏差
 - API: `GET /api/v1/markets/detect`、`GET /api/v1/markets/popular`
 - Web NewAnalysis 步骤 1 提供市场 Tab 切换 + 实时识别提示

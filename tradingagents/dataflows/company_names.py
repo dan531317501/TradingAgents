@@ -84,9 +84,22 @@ def _is_market_fresh(conn: sqlite3.Connection, market: Market) -> bool:
 def _refresh_market(market: Market) -> None:
     """Pull the full spot table for the market and upsert into SQLite.
 
-    Silently returns on any error (network, akshare malfunction, DB error).
+    Silently returns on any error (akshare missing from environment,
+    network, akshare malfunction, DB error). Resolution must never
+    raise into the caller; downstream API endpoints and the CLI rely
+    on a None fallback when akshare is unavailable.
     """
-    import akshare as ak
+    try:
+        import akshare as ak
+    except ImportError as exc:
+        logger.warning(
+            "akshare is not importable in current Python environment (%s); "
+            "company-name resolution disabled for market %s. "
+            "Install with `pip install akshare` to enable.",
+            exc,
+            market.value,
+        )
+        return
 
     if market == Market.CN:
         fetcher = ak.stock_zh_a_spot_em

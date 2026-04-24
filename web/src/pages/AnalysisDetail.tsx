@@ -11,11 +11,33 @@ const SECTION_LABELS: Record<string, string> = {
   sentiment_report: "Sentiment Analysis 情绪分析",
   news_report: "News Analysis 新闻分析",
   fundamentals_report: "Fundamentals Analysis 基本面分析",
-  investment_debate: "Investment Debate 投资辩论",
-  trader_plan: "Trader Plan 交易计划",
-  risk_assessment: "Risk Assessment 风险评估",
-  final_decision: "Final Decision 最终决策",
+  investment_debate_state: "Investment Debate 投资辩论",
+  trader_investment_plan: "Trader Plan 交易计划",
+  risk_debate_state: "Risk Assessment 风险评估",
+  final_trade_decision: "Final Decision 最终决策",
 };
+
+function normalizeReportContent(key: string, raw: string): string {
+  if (!raw) return "";
+  if (key !== "investment_debate_state" && key !== "risk_debate_state") return raw;
+  try {
+    const obj = JSON.parse(raw);
+    const parts: string[] = [];
+    if (key === "investment_debate_state") {
+      if (obj.bull_history) parts.push(`## Bull Case 看涨论点\n\n${obj.bull_history}`);
+      if (obj.bear_history) parts.push(`## Bear Case 看跌论点\n\n${obj.bear_history}`);
+      if (obj.judge_decision) parts.push(`## Judge Decision 裁决\n\n${obj.judge_decision}`);
+    } else {
+      if (obj.aggressive_history) parts.push(`## Aggressive 激进\n\n${obj.aggressive_history}`);
+      if (obj.conservative_history) parts.push(`## Conservative 保守\n\n${obj.conservative_history}`);
+      if (obj.neutral_history) parts.push(`## Neutral 中性\n\n${obj.neutral_history}`);
+      if (obj.judge_decision) parts.push(`## Final Judgment 最终判定\n\n${obj.judge_decision}`);
+    }
+    return parts.length > 0 ? parts.join("\n\n---\n\n") : raw;
+  } catch {
+    return raw;
+  }
+}
 
 export default function AnalysisDetail() {
   const { id } = useParams<{ id: string }>();
@@ -106,7 +128,7 @@ export default function AnalysisDetail() {
           {activeTab && analysis.reports[activeTab] && (
             <ReportViewer
               title={SECTION_LABELS[activeTab] || activeTab}
-              content={analysis.reports[activeTab]}
+              content={normalizeReportContent(activeTab, analysis.reports[activeTab])}
             />
           )}
         </div>

@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from typing import Any, Optional
 
-from server.core.stream_processor import process_chunk
+from server.core.stream_processor import StreamProcessorState, process_chunk
 
 ANALYST_ORDER = ["market", "social", "news", "fundamentals"]
 _graph_lock = threading.Lock()
@@ -22,7 +22,7 @@ def _build_config(analysis_data: dict, settings: dict, api_keys: dict) -> dict:
     config["deep_think_llm"] = analysis_data.get("deep_think_llm") or settings.get("deep_think_llm", "gpt-5.4")
     config["quick_think_llm"] = analysis_data.get("quick_think_llm") or settings.get("quick_think_llm", "gpt-5.4-mini")
     config["backend_url"] = analysis_data.get("backend_url") or settings.get("backend_url", "https://api.openai.com/v1")
-    config["output_language"] = analysis_data.get("output_language") or settings.get("output_language", "English")
+    config["output_language"] = analysis_data.get("output_language") or settings.get("output_language") or "Chinese"
 
     depth = analysis_data.get("research_depth", 1)
     config["max_debate_rounds"] = depth
@@ -59,17 +59,16 @@ def _run_analysis_sync(
             config=config,
             callbacks=[stats_handler],
         )
-
         init_state = ta.propagator.create_initial_state(ticker, analysis_date)
         args = ta.propagator.get_graph_args(callbacks=[stats_handler])
 
-    seen_reports: set[str] = set()
+    processor_state = StreamProcessorState(selected_analysts=list(analysts))
     final_state = None
     start_time = time.time()
 
     for chunk in ta.graph.stream(init_state, **args):
         final_state = chunk
-        ws_messages = process_chunk(chunk, seen_reports)
+        ws_messages = process_chunk(chunk, processor_state)
         for msg in ws_messages:
             message_callback(msg)
 

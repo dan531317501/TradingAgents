@@ -1,9 +1,18 @@
-"""akshare OHLCV and stockstats indicator data for HK & A-share markets."""
+"""akshare OHLCV and stockstats indicator data for HK & A-share markets.
+
+A-share OHLCV is fetched with a sina-first vendor chain. Background:
+``ak.stock_zh_a_hist`` (东方财富) returned grossly incorrect ``qfq`` prices
+for tickers that underwent reverse-merger restructuring (e.g. 603268.SH
+showed 19.73 vs the real market price of ~121 yuan), because EM's qfq
+algorithm misbehaves when a reverse-merger drastically increases share count.
+Sina's adjusted history matches the live market for these tickers and is
+used as the primary source; EM is kept as a fallback for resilience.
+"""
 from __future__ import annotations
 
 import logging
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Callable
 
 import akshare as ak
 import pandas as pd
@@ -23,14 +32,23 @@ from tradingagents.dataflows.markets import (
 logger = logging.getLogger(__name__)
 
 
-# Map akshare's Chinese column names to OHLCV English equivalents (compatible with stockstats)
+# Map akshare's column names (Chinese from EM, lowercase English from sina) to
+# OHLCV canonical names compatible with stockstats.
 _AK_TO_OHLCV = {
+    # 东方财富 (stock_zh_a_hist / stock_hk_hist)
     "日期": "Date",
     "开盘": "Open",
     "收盘": "Close",
     "最高": "High",
     "最低": "Low",
     "成交量": "Volume",
+    # 新浪 (stock_zh_a_daily)
+    "date": "Date",
+    "open": "Open",
+    "close": "Close",
+    "high": "High",
+    "low": "Low",
+    "volume": "Volume",
 }
 
 
@@ -44,14 +62,89 @@ def _normalize_ohlcv_columns(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def _fetch_a_hist(symbol: str, start: str, end: str) -> pd.DataFrame:
-    """Fetch A-share daily OHLCV. start/end format: yyyymmdd."""
-    return akshare_retry(
-        lambda: ak.stock_zh_a_hist(
-            symbol=symbol, period="daily",
-            start_date=start, end_date=end,
-            adjust="qfq",
+# Network-level transient failures that justify trying the next vendor.
+# OSError covers requests.exceptions.RequestException (HTTPError, ConnectionError,
+# ReadTimeout, ChunkedEncodingError, ...) since requests.RequestException
+# subclasses OSError.
+_TRANSIENT_NETWORK_ERRORS = (ConnectionError, TimeoutError, OSError)
+
+
+def _to_sina_a_share_symbol(symbol: str) -> str:
+    """Convert a 6-digit A-share code to sina format (sh/sz prefix).
+
+    Sina's ``stock_zh_a_daily`` requires ``sh600519`` / ``sz000858`` while
+    ``to_vendor_symbol(..., "akshare")`` strips the suffix to ``600519`` /
+    ``000858``. Per Shanghai/Shenzhen exchange code rules: 6xx/9xx → sh,
+    everything else (0xx, 2xx, 3xx) → sz.
+    """
+    if len(symbol) == 6 and symbol.isdigit():
+        prefix = "sh" if symbol[0] in ("6", "9") else "sz"
+        return f"{prefix}{symbol}"
+    return symbol
+
+
+def _fetch_a_hist_via_sina(symbol: str, start: str, end: str) -> pd.DataFrame:
+    """Fetch A-share OHLCV via sina (primary). start/end format: yyyymmdd.
+
+    Sina's ``stock_zh_a_daily`` accepts the same compact YYYYMMDD strings as
+    eastmoney, so callers above don't need to know which vendor they hit.
+    """
+    sina_symbol = _to_sina_a_share_symbol(symbol)
+    return ak.stock_zh_a_daily(
+        symbol=sina_symbol,
+        start_date=start,
+        end_date=end,
+        adjust="qfq",
+    )
+
+
+def _fetch_a_hist_via_em(symbol: str, start: str, end: str) -> pd.DataFrame:
+    """Fetch A-share OHLCV via 东方财富 (fallback). start/end format: yyyymmdd."""
+    return ak.stock_zh_a_hist(
+        symbol=symbol, period="daily",
+        start_date=start, end_date=end,
+        adjust="qfq",
+    )
+
+
+def _try_with_fallback(
+    primary: Callable[[], pd.DataFrame],
+    primary_name: str,
+    fallback: Callable[[], pd.DataFrame],
+    fallback_name: str,
+) -> pd.DataFrame:
+    """Run ``primary`` with a fast retry; on transient failure or empty data, try ``fallback``.
+
+    The primary path uses a short retry budget so that a temporarily
+    flaky vendor doesn't block the whole request — we'd rather move on to
+    the fallback quickly. The fallback uses the full backoff because by
+    that point we've already given up on the preferred source.
+
+    Both callables go through ``akshare_retry`` so each gets its own
+    backoff schedule. ``AkshareEmptyDataError`` and network errors trigger
+    the fallback; other exceptions propagate.
+    """
+    try:
+        return akshare_retry(primary, max_retries=1, base_delay=0.5)
+    except (AkshareEmptyDataError, *_TRANSIENT_NETWORK_ERRORS) as exc:
+        logger.warning(
+            "Primary akshare endpoint %r failed (%s: %s); falling back to %r",
+            primary_name, type(exc).__name__, exc, fallback_name,
         )
+        return akshare_retry(fallback)
+
+
+def _fetch_a_hist(symbol: str, start: str, end: str) -> pd.DataFrame:
+    """Fetch A-share daily OHLCV with sina-first chain. start/end format: yyyymmdd.
+
+    Order: sina (``stock_zh_a_daily``) → 东方财富 (``stock_zh_a_hist``).
+    Both query qfq-adjusted daily candles.
+    """
+    return _try_with_fallback(
+        primary=lambda: _fetch_a_hist_via_sina(symbol, start, end),
+        primary_name="sina:stock_zh_a_daily",
+        fallback=lambda: _fetch_a_hist_via_em(symbol, start, end),
+        fallback_name="em:stock_zh_a_hist",
     )
 
 

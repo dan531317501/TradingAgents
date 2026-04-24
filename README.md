@@ -135,11 +135,15 @@ docker compose --profile ollama run --rm tradingagents-ollama
 
 TradingAgents currently supports analysis on three markets:
 
-| Market | Ticker format | Examples | Data source |
-|---|---|---|---|
-| US 美股 | Plain symbol | `AAPL`, `SPY`, `BRK-B` | yfinance + alpha_vantage |
-| HK 港股 | `<5-digit>.HK` | `00700.HK`, `09988.HK` | akshare (primary) + yfinance |
-| CN A 股 | `<6-digit>.SH/.SZ` | `600519.SH`, `000858.SZ`, `300750.SZ` | akshare |
+| Market | Ticker format | Examples | Data source | Currency |
+|---|---|---|---|---|
+| US 美股 | Plain symbol | `AAPL`, `SPY`, `BRK-B` | yfinance + alpha_vantage | USD |
+| HK 港股 | `<5-digit>.HK` | `00700.HK`, `09988.HK` | akshare (primary) + yfinance fallback | HKD |
+| CN A 股 | `<6-digit>.SH/.SZ` | `600519.SH`, `000858.SZ`, `300750.SZ` | akshare (sina-first → 东方财富 fallback) | CNY |
+
+Every OHLCV vendor emits a `# Currency: USD|HKD|CNY` header in its
+output, so reports always identify the unit and never confuse HKD
+with CNY when a HK ticker falls back to yfinance.
 
 You may input a ticker as plain digits — TradingAgents auto-detects the market:
 
@@ -167,6 +171,8 @@ export ZHIPU_API_KEY=...           # GLM (Zhipu)
 export OPENROUTER_API_KEY=...      # OpenRouter
 export ALPHA_VANTAGE_API_KEY=...   # Alpha Vantage
 ```
+
+When using DeepSeek thinking models with tool calls, TradingAgents now preserves the assistant message `reasoning_content` returned by the API and replays it on subsequent requests. This avoids DeepSeek's `400 missing reasoning_content` error during multi-turn tool-use loops.
 
 For enterprise providers (e.g. Azure OpenAI, AWS Bedrock), copy `.env.enterprise.example` to `.env.enterprise` and fill in your credentials.
 

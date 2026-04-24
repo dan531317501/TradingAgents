@@ -49,6 +49,15 @@ interface AnalysisStore {
 
 let msgCounter = 0;
 
+// Cap UI message buffer so the running task stream stays scannable. Newer
+// messages overwrite the oldest ones once the cap is reached.
+const MAX_MESSAGES = 100;
+
+function appendCapped(messages: AgentMessage[], newMsg: AgentMessage): AgentMessage[] {
+  if (messages.length < MAX_MESSAGES) return [...messages, newMsg];
+  return [...messages.slice(messages.length - MAX_MESSAGES + 1), newMsg];
+}
+
 export const useAnalysisStore = create<AnalysisStore>((set, get) => ({
   analyses: [],
   stats: null,
@@ -87,17 +96,14 @@ export const useAnalysisStore = create<AnalysisStore>((set, get) => ({
     switch (msg.type) {
       case "agent_message":
         set((state) => ({
-          messages: [
-            ...state.messages,
-            {
-              id: `msg-${msgCounter++}`,
-              type: msg.type,
-              agent: msg.agent || "unknown",
-              team: msg.team || "system",
-              content: msg.content || "",
-              timestamp: msg.timestamp || new Date().toISOString(),
-            },
-          ],
+          messages: appendCapped(state.messages, {
+            id: `msg-${msgCounter++}`,
+            type: msg.type,
+            agent: msg.agent || "unknown",
+            team: msg.team || "system",
+            content: msg.content || "",
+            timestamp: msg.timestamp || new Date().toISOString(),
+          }),
         }));
         break;
 
@@ -117,6 +123,14 @@ export const useAnalysisStore = create<AnalysisStore>((set, get) => ({
             ...state.reportSections,
             [msg.section || "unknown"]: msg.content || "",
           },
+          messages: appendCapped(state.messages, {
+            id: `msg-${msgCounter++}`,
+            type: "report_section",
+            agent: msg.section || "report",
+            team: "system",
+            content: msg.content || "",
+            timestamp: msg.timestamp || new Date().toISOString(),
+          }),
         }));
         break;
 
@@ -144,17 +158,14 @@ export const useAnalysisStore = create<AnalysisStore>((set, get) => ({
 
       case "error":
         set((state) => ({
-          messages: [
-            ...state.messages,
-            {
-              id: `msg-${msgCounter++}`,
-              type: "error",
-              agent: "system",
-              team: "system",
-              content: msg.message || "Unknown error",
-              timestamp: new Date().toISOString(),
-            },
-          ],
+          messages: appendCapped(state.messages, {
+            id: `msg-${msgCounter++}`,
+            type: "error",
+            agent: "system",
+            team: "system",
+            content: msg.message || "Unknown error",
+            timestamp: new Date().toISOString(),
+          }),
         }));
         break;
     }
