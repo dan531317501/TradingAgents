@@ -1,10 +1,21 @@
 import os
 from typing import Any, Optional
 
+from langchain_core.messages import AIMessage
 from langchain_openai import ChatOpenAI
+from pydantic import PrivateAttr
 
 from .base_client import BaseLLMClient, normalize_content
 from .validators import validate_model
+
+
+_MISSING = object()
+
+
+def _get_reasoning_content(message: Any) -> Any:
+    if isinstance(message, dict) and "reasoning_content" in message:
+        return message["reasoning_content"]
+    return _MISSING
 
 
 class NormalizedChatOpenAI(ChatOpenAI):
@@ -15,8 +26,51 @@ class NormalizedChatOpenAI(ChatOpenAI):
     downstream handling.
     """
 
+    _ta_provider: str = PrivateAttr(default="openai")
+
     def invoke(self, input, config=None, **kwargs):
         return normalize_content(super().invoke(input, config, **kwargs))
+
+    def _create_chat_result(self, response, generation_info=None):
+        result = super()._create_chat_result(response, generation_info)
+
+        if self._ta_provider != "deepseek":
+            return result
+
+        response_dict = response if isinstance(response, dict) else response.model_dump()
+        choices = response_dict.get("choices") or []
+
+        for generation, choice in zip(result.generations, choices):
+            message = generation.message
+            if not isinstance(message, AIMessage):
+                continue
+
+            reasoning_content = _get_reasoning_content(choice.get("message", {}))
+            if reasoning_content is not _MISSING:
+                message.additional_kwargs["reasoning_content"] = reasoning_content
+
+        return result
+
+    def _get_request_payload(self, input_, *, stop=None, **kwargs):
+        payload = super()._get_request_payload(input_, stop=stop, **kwargs)
+
+        if self._ta_provider != "deepseek":
+            return payload
+
+        payload_messages = payload.get("messages")
+        if not payload_messages:
+            return payload
+
+        messages = self._convert_input(input_).to_messages()
+        for message, payload_message in zip(messages, payload_messages):
+            if not isinstance(message, AIMessage):
+                continue
+
+            reasoning_content = _get_reasoning_content(message.additional_kwargs)
+            if reasoning_content is not _MISSING:
+                payload_message["reasoning_content"] = reasoning_content
+
+        return payload
 
 # Kwargs forwarded from user config to ChatOpenAI
 _PASSTHROUGH_KWARGS = (
@@ -82,7 +136,9 @@ class OpenAIClient(BaseLLMClient):
         if self.provider == "openai":
             llm_kwargs["use_responses_api"] = True
 
-        return NormalizedChatOpenAI(**llm_kwargs)
+        llm = NormalizedChatOpenAI(**llm_kwargs)
+        llm._ta_provider = self.provider
+        return llm
 
     def validate_model(self) -> bool:
         """Validate model for the provider."""
