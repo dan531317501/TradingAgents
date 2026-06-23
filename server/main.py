@@ -43,6 +43,8 @@ async def lifespan(app: FastAPI):
     cfg = get_config()
     init_crypto(cfg.encryption_key_path)
     await init_db(cfg.db_path)
+    from server.core.task_manager import recover_running_tasks
+    await recover_running_tasks()
     yield
     await close_db()
 

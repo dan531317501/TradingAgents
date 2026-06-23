@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import os
 import threading
 import time
@@ -7,6 +8,8 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 
 from server.core.stream_processor import StreamProcessorState, process_chunk
+
+logger = logging.getLogger(__name__)
 
 ANALYST_ORDER = ["market", "social", "news", "fundamentals"]
 _graph_lock = threading.Lock()
@@ -45,7 +48,13 @@ def _run_analysis_sync(
     analysts: list[str],
     config: dict,
     message_callback,
+    progress_container: list,
 ):
+    """Run the analysis synchronously in a background thread.
+
+    progress_container is a mutable list used as a thread-safe box so the
+    caller can read the latest partial final_state in the event of a timeout.
+    """
     from tradingagents.graph.trading_graph import TradingAgentsGraph
     from cli.stats_handler import StatsCallbackHandler
 
@@ -65,29 +74,39 @@ def _run_analysis_sync(
     processor_state = StreamProcessorState(selected_analysts=list(analysts))
     final_state = None
     start_time = time.time()
+    error_message = None
 
-    for chunk in ta.graph.stream(init_state, **args):
-        final_state = chunk
-        ws_messages = process_chunk(chunk, processor_state)
-        for msg in ws_messages:
-            message_callback(msg)
+    try:
+        for chunk in ta.graph.stream(init_state, **args):
+            final_state = chunk
+            # Mirror latest partial state into the progress container so
+            # the caller can recover partial reports on timeout
+            progress_container.clear()
+            progress_container.append(chunk)
 
-        elapsed = time.time() - start_time
-        message_callback({
-            "type": "stats_update",
-            "llm_calls": stats_handler.llm_calls,
-            "tool_calls": stats_handler.tool_calls,
-            "tokens_in": stats_handler.tokens_in,
-            "tokens_out": stats_handler.tokens_out,
-            "elapsed_seconds": round(elapsed, 1),
-        })
+            ws_messages = process_chunk(chunk, processor_state)
+            for msg in ws_messages:
+                message_callback(msg)
+
+            elapsed = time.time() - start_time
+            message_callback({
+                "type": "stats_update",
+                "llm_calls": stats_handler.llm_calls,
+                "tool_calls": stats_handler.tool_calls,
+                "tokens_in": stats_handler.tokens_in,
+                "tokens_out": stats_handler.tokens_out,
+                "elapsed_seconds": round(elapsed, 1),
+            })
+    except Exception as e:
+        error_message = f"{type(e).__name__}: {e}"
+        logger.exception("Analysis failed for %s on %s", ticker, analysis_date)
 
     if final_state and final_state.get("final_trade_decision"):
         signal = ta.process_signal(final_state["final_trade_decision"])
     else:
         signal = "UNKNOWN"
 
-    return final_state, signal
+    return final_state, signal, error_message
 
 
 async def run_analysis(
@@ -97,13 +116,16 @@ async def run_analysis(
     analysts: list[str],
     config: dict,
     on_message,
-) -> tuple[Optional[dict], str]:
+) -> tuple[Optional[dict], str, Optional[str]]:
     loop = asyncio.get_event_loop()
 
     def sync_callback(msg: dict):
         asyncio.run_coroutine_threadsafe(on_message(analysis_id, msg), loop)
 
-    final_state, signal = await loop.run_in_executor(
+    # Shared container for reading partial state on timeout
+    progress_container: list = []
+
+    final_state, signal, error_message = await loop.run_in_executor(
         _executor,
         _run_analysis_sync,
         ticker,
@@ -111,6 +133,7 @@ async def run_analysis(
         analysts,
         config,
         sync_callback,
+        progress_container,
     )
 
-    return final_state, signal
+    return final_state, signal, error_message, progress_container

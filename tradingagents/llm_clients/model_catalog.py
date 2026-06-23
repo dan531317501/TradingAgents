@@ -65,13 +65,10 @@ MODEL_OPTIONS: ProviderModeOptions = {
     },
     "deepseek": {
         "quick": [
-            ("DeepSeek V3.2", "deepseek-v4-flash"),
-            ("Custom model ID", "custom"),
+            ("DeepSeek V4", "deepseek-v4-flash"),
         ],
         "deep": [
-            ("DeepSeek V3.2 (thinking)", "deepseek-v4-flash"),
-            ("DeepSeek V3.2", "deepseek-v4-flash"),
-            ("Custom model ID", "custom"),
+            ("DeepSeek V4 (thinking)", "deepseek-v4-pro"),
         ],
     },
     "qwen": {

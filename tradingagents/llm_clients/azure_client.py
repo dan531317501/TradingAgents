@@ -4,6 +4,7 @@ from typing import Any, Optional
 from langchain_openai import AzureChatOpenAI
 
 from .base_client import BaseLLMClient, normalize_content
+from .retry_utils import retry_on_network_error
 from .validators import validate_model
 
 _PASSTHROUGH_KWARGS = (
@@ -15,6 +16,7 @@ _PASSTHROUGH_KWARGS = (
 class NormalizedAzureChatOpenAI(AzureChatOpenAI):
     """AzureChatOpenAI with normalized content output."""
 
+    @retry_on_network_error
     def invoke(self, input, config=None, **kwargs):
         return normalize_content(super().invoke(input, config, **kwargs))
 

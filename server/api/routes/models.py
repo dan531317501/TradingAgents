@@ -25,7 +25,7 @@ PROVIDER_MODELS = {
     ],
     "deepseek": [
         {"id": "deepseek-v4-flash", "name": "DeepSeek Chat"},
-        {"id": "deepseek-v4-flash", "name": "DeepSeek Reasoner"},
+        {"id": "deepseek-v4-pro", "name": "DeepSeek Reasoner"},
     ],
     "ollama": [
         {"id": "llama3.3", "name": "Llama 3.3"},

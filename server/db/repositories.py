@@ -60,7 +60,7 @@ class AnalysisRepository:
             return None
         for key, value in kwargs.items():
             if key in ("reports", "full_state", "config_snapshot") and isinstance(value, dict):
-                value = json.dumps(value)
+                value = json.dumps(value, ensure_ascii=False)
             setattr(analysis, key, value)
         await self.session.commit()
         await self.session.refresh(analysis)

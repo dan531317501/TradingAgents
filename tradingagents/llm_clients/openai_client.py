@@ -6,6 +6,7 @@ from langchain_openai import ChatOpenAI
 from pydantic import PrivateAttr
 
 from .base_client import BaseLLMClient, normalize_content
+from .retry_utils import retry_on_network_error
 from .validators import validate_model
 
 
@@ -28,6 +29,7 @@ class NormalizedChatOpenAI(ChatOpenAI):
 
     _ta_provider: str = PrivateAttr(default="openai")
 
+    @retry_on_network_error
     def invoke(self, input, config=None, **kwargs):
         return normalize_content(super().invoke(input, config, **kwargs))
 

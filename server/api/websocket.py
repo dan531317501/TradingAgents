@@ -40,7 +40,7 @@ class ConnectionManager:
                 del self._connections[analysis_id]
 
     async def send_to_analysis(self, analysis_id: str, data: dict[str, Any]) -> None:
-        message = json.dumps(data, default=str)
+        message = json.dumps(data, default=str, ensure_ascii=False)
         self._buffers[analysis_id].append(message)
 
         if analysis_id not in self._connections:

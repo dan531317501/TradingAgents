@@ -20,6 +20,12 @@ const SECTION_LABELS: Record<string, string> = {
 function normalizeReportContent(key: string, raw: string): string {
   if (!raw) return "";
   if (key !== "investment_debate_state" && key !== "risk_debate_state") return raw;
+
+  // If the content is already markdown (starts with ##, *, or a letter),
+  // return it as-is. This handles data that was already formatted by the
+  // backend stream processor.
+  if (/^(## |[A-Za-z*\-\u4e00-\u9fff])/.test(raw.trim())) return raw;
+
   try {
     const obj = JSON.parse(raw);
     const parts: string[] = [];
@@ -69,7 +75,8 @@ export default function AnalysisDetail() {
     md += `**Decision 决策:** ${analysis.decision || "N/A"}\n`;
     md += `**Status 状态:** ${analysis.status}\n\n---\n\n`;
     for (const [key, content] of Object.entries(analysis.reports)) {
-      md += `## ${SECTION_LABELS[key] || key}\n\n${content}\n\n`;
+      const normalized = normalizeReportContent(key, content);
+      md += `## ${SECTION_LABELS[key] || key}\n\n${normalized}\n\n`;
     }
     const blob = new Blob([md], { type: "text/markdown" });
     const a = document.createElement("a");

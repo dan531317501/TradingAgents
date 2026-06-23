@@ -184,6 +184,37 @@ def _history_increment(history: Any, prev_len: int) -> tuple[str, int]:
     return segment, total
 
 
+def _format_debate_report(debate: dict) -> str:
+    """Build a markdown report from an investment debate state dict."""
+    parts: list[str] = []
+    if debate.get("bull_history"):
+        parts.append(f"## Bull Case 看涨论点\n\n{str(debate['bull_history']).strip()}")
+    if debate.get("bear_history"):
+        parts.append(f"## Bear Case 看跌论点\n\n{str(debate['bear_history']).strip()}")
+    if debate.get("judge_decision"):
+        parts.append(f"## Judge Decision 裁决\n\n{str(debate['judge_decision']).strip()}")
+    return "\n\n---\n\n".join(parts) if parts else ""
+
+
+def _format_risk_report(risk: dict) -> str:
+    """Build a markdown report from a risk debate state dict."""
+    parts: list[str] = []
+    for key, label in (
+        ("aggressive_history", "Aggressive 激进"),
+        ("conservative_history", "Conservative 保守"),
+        ("neutral_history", "Neutral 中性"),
+    ):
+        val = risk.get(key)
+        if not val:
+            continue
+        text = str(val[-1]) if isinstance(val, list) else str(val)
+        if text.strip():
+            parts.append(f"## {label}\n\n{text.strip()}")
+    if risk.get("judge_decision"):
+        parts.append(f"## Final Judgment 最终判定\n\n{str(risk['judge_decision']).strip()}")
+    return "\n\n---\n\n".join(parts) if parts else ""
+
+
 def _process_investment_debate(
     chunk: dict[str, Any],
     state: StreamProcessorState,
@@ -235,11 +266,12 @@ def _process_investment_debate(
         _emit_status(messages, state, "trader", "running")
         if "investment_debate" not in state.seen_reports:
             state.seen_reports.add("investment_debate")
+            content = _format_debate_report(debate)
             messages.append(
                 {
                     "type": "report_section",
                     "section": "investment_debate",
-                    "content": str(debate["judge_decision"]),
+                    "content": content,
                     "timestamp": _now_iso(),
                 }
             )
@@ -283,19 +315,14 @@ def _process_risk_debate(
         _emit_status(messages, state, "risk", "running")
 
     if any_history and "risk_assessment_history" not in state.seen_reports:
-        parts: list[str] = []
-        for key in history_keys:
-            val = risk.get(key)
-            if not val:
-                continue
-            parts.append(str(val[-1]) if isinstance(val, list) else str(val))
-        if parts:
-            state.seen_reports.add("risk_assessment_history")
+        state.seen_reports.add("risk_assessment_history")
+        content = _format_risk_report(risk)
+        if content:
             messages.append(
                 {
                     "type": "report_section",
                     "section": "risk_assessment",
-                    "content": "\n\n".join(parts),
+                    "content": content,
                     "timestamp": _now_iso(),
                 }
             )
@@ -305,14 +332,16 @@ def _process_risk_debate(
         _emit_status(messages, state, "portfolio", "running")
         if "risk_assessment_judge" not in state.seen_reports:
             state.seen_reports.add("risk_assessment_judge")
-            messages.append(
-                {
-                    "type": "report_section",
-                    "section": "risk_assessment",
-                    "content": str(risk["judge_decision"]),
-                    "timestamp": _now_iso(),
-                }
-            )
+            content = _format_risk_report(risk)
+            if content:
+                messages.append(
+                    {
+                        "type": "report_section",
+                        "section": "risk_assessment",
+                        "content": content,
+                        "timestamp": _now_iso(),
+                    }
+                )
 
 
 def _process_final_decision(
